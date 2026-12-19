@@ -1,0 +1,68 @@
+import { nailsWhatsApp } from "@/data/anvera-nails";
+
+type PolicyContent = { title: string; sections: [string, string][] };
+export const policies: Record<string, PolicyContent> = {
+  "privacy-policy": {
+    title: "Privacy policy",
+    sections: [
+      ["What we collect", "When you register, we store your name, email and secure hashes of your password and recovery code. When you order, we collect the recipient’s name, mobile number, delivery address, selected items and any delivery instructions. We keep order, payment status, shipment and support records so we can fulfil and resolve your requests."],
+      ["How we use your information", "We use this information to sign you in, process purchases, arrange deliveries, answer questions, investigate problems and prevent misuse. The delivery address on each order is kept with that order. Saving a separate address for future checkouts is optional."],
+      ["Cookies and local storage", "An essential session cookie keeps you signed in for up to 30 days. We store bag contents and a checkout reference in your browser so that you can return to checkout and retry a submission. We use short-lived hashed identifiers to limit repeated login attempts."],
+      ["Who receives information", "Vercel hosts this shop and Neon stores its account and order records. We give delivery partners the details they need to deliver your parcel. If you choose WhatsApp, the order reference and selected items appear in a message that you can review before sending. Payment providers handle payment credentials directly. We do not sell personal information."],
+      ["Your choices and retention", "You can edit or remove your saved address from My account. Contact us to request access, correction, deletion, withdrawal of consent or help with a privacy concern. We may verify your identity first. We retain records for as long as needed for account services, fulfilment, disputes and applicable accounting or legal obligations."],
+    ],
+  },
+  "terms-and-conditions": {
+    title: "Terms and conditions",
+    sections: [
+      ["Using this shop", "These terms cover orders for Anvéra Nails press-on nail sets. You must be legally able to enter a purchase agreement or have a parent or guardian place the order. Use accurate contact and delivery details and keep your sign-in information and recovery code private."],
+      ["Products and prices", "Prices are in Indian rupees per set. The photographs show the design and styling. Lighting and screen settings can affect colour. Ask us about fit and sizing before ordering. Ratings marked as samples are illustrative and do not represent verified purchases."],
+      ["Placing an order", "Check your items, quantities, address and subtotal before submitting. An order number acknowledges your request. We confirm availability, delivery coverage, shipping charges and the final amount with you before payment. You may decline the quoted amount. If we cannot fulfil a paid order, we will arrange a refund."],
+      ["Payment and delivery", "Use only the payment instructions confirmed by the shop. A submitted request does not itself take payment. We record payment after verifying receipt. Delivery estimates start after order confirmation. Tell us promptly if your delivery details change."],
+      ["Cancellations and disputes", "Our shipping and refund policies describe delivery, cancellation and resolution options. Contact us with your order number if something goes wrong. These terms are subject to applicable Indian law and preserve your statutory consumer rights."],
+    ],
+  },
+  "refund-policy": {
+    title: "Refunds and cancellations",
+    sections: [
+      ["Before dispatch", "Open Request a refund, select your order and choose Cancel before dispatch. Send the request as soon as possible. We will check whether it has shipped and confirm the outcome. An unpaid cancellation requires no payment reversal."],
+      ["Damaged, incorrect or missing items", "If your set arrives damaged, defective, incomplete or different from your order, report it as soon as possible. Keep the packaging and any photos that may help us review the issue. If the parcel is late or missing, choose Delivery issue so we can check with the courier."],
+      ["Returns and replacements", "Contact us before sending an item back. We will provide instructions, including the return address and any applicable costs, and discuss a replacement or refund as appropriate. For a change of mind, please leave the set unused and sealed while we review your request. Your rights for faulty or misdescribed goods are unaffected."],
+      ["Refund processing", "We review each request and post the outcome on your order. If approved, we confirm the amount and initiate the refund through the original payment method wherever possible. Your bank or payment provider determines when the credit appears. Contact us for the refund reference or an update if the credit is missing."],
+    ],
+  },
+  "shipping-policy": {
+    title: "Shipping and delivery",
+    sections: [
+      ["Delivery within India", "Enter the full delivery address, six-digit PIN code and a mobile number the courier can reach. We confirm serviceability and any shipping charge before you pay. The bag subtotal covers the nail sets only."],
+      ["When to expect your order", "Estimated delivery is 7–10 days after order confirmation. Remote destinations, holidays and courier disruptions may affect delivery. Please contact us before dispatch if you need to correct the address."],
+      ["Tracking your parcel", "Sign in and select your order on the tracking page. Once dispatched, the courier name and tracking number will appear there. If your parcel is delayed, damaged or marked delivered but missing, contact us with the order number."],
+    ],
+  },
+  contact: {
+    title: "Contact us",
+    sections: [
+      ["Anvéra Nails customer care", "For help with a set, sizing or delivery, call or message us on WhatsApp. For an existing purchase, include your order number and a short description of the issue."],
+      ["Complaints and privacy requests", "Use the same contact details for complaints, privacy questions and account requests. For an order issue you can also submit a request through your account. Please keep passwords, recovery codes and payment PINs private."],
+    ],
+  },
+};
+
+export function Policy({ section }: { section: string }) {
+  const policy = policies[section];
+  return <div className="policy-layout">
+    <article className="stack">
+      <p className="kicker">Anvéra Nails · Customer care</p>
+      <h1>{policy.title}</h1>
+      {section === "refund-policy" && <a href="/refund" className="action">Request a refund or cancellation</a>}
+      {section === "shipping-policy" && <a href="/tracking" className="action">Track your order</a>}
+      {policy.sections.map(([title, text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}
+    </article>
+    <aside className="panel stack tinted">
+      <h2>Need a hand?</h2>
+      <a href="tel:+919026911312">+91 90269 11312</a>
+      <a className="action" href={nailsWhatsApp} target="_blank" rel="noreferrer">Chat on WhatsApp ↗</a>
+      <hr /><a href="/tracking">Track order</a><a href="/refund">Refunds and cancellations</a>
+    </aside>
+  </div>;
+}

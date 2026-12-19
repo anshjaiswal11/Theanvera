@@ -1,0 +1,109 @@
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import { nailSets } from "@/data/anvera-nails";
+import { addressSchema, decisions, orderItems, reasons, stages, type Order } from "@/lib/shop";
+import { db, endpoint, rateLimit, session, ShopError } from "@/lib/server";
+
+const orderId = z.string().regex(/^AN-[A-F0-9]{16}$/);
+const createSchema = z.object({
+  requestId: z.string().uuid(),
+  address: addressSchema,
+  saveAddress: z.boolean(),
+  bag: z.record(z.string(), z.number().int().min(1).max(99)),
+  notes: z.string().trim().max(300),
+  accept: z.literal(true),
+});
+const claimSchema = z.object({
+  id: orderId, reason: z.enum(reasons),
+  details: z.string().trim().min(5, "Please add a short description.").max(1000),
+});
+const staffSchema = z.object({
+  id: orderId, revision: z.number().int().nonnegative(),
+  status: z.enum([...stages, "Cancelled"]),
+  shipping: z.number().int().min(0).max(10000).nullable(),
+  paid: z.boolean(),
+  carrier: z.string().trim().max(80), tracking: z.string().trim().max(100),
+  decision: z.enum(decisions).optional(), reply: z.string().trim().max(500),
+});
+
+export const POST = endpoint(async request => {
+  const user = await session();
+  if (!user?.customer_id) throw new ShopError("Please sign in to place your order.", 401);
+  const input = createSchema.parse(await request.json());
+  const items = orderItems(input.bag);
+  if (!items.length || Object.keys(input.bag).some(id => !nailSets.some(product => product.id === id))) {
+    throw new ShopError("Please review your bag and try again.");
+  }
+  const sql = db();
+  await rateLimit("orders:" + user.customer_id, 20);
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const id = "AN-" + randomBytes(8).toString("hex").toUpperCase();
+  const address = JSON.stringify(input.address);
+  const history = JSON.stringify([{ status: "Received", date: new Date().toISOString() }]);
+  const [order] = await sql`
+    WITH placed AS (
+      INSERT INTO orders(id,customer_id,request_id,items,address,notes,subtotal,history)
+      VALUES (${id},${user.customer_id},${input.requestId},${JSON.stringify(items)}::jsonb,
+              ${address}::jsonb,${input.notes},${subtotal},${history}::jsonb)
+      ON CONFLICT (customer_id,request_id) DO UPDATE SET request_id=excluded.request_id
+      RETURNING id,customer_id,address,items,notes
+    ), saved AS (
+      UPDATE customers SET address=placed.address FROM placed
+      WHERE customers.id=placed.customer_id AND placed.id=${id} AND ${input.saveAddress}
+    )
+    SELECT id, (address=${address}::jsonb AND items=${JSON.stringify(items)}::jsonb AND notes=${input.notes}) AS identical FROM placed`;
+  return { id: order.id, identical: order.identical };
+});
+
+export const PATCH = endpoint(async request => {
+  const user = await session();
+  if (!user) throw new ShopError("Please sign in again.", 401);
+  const sql = db();
+  const input = await request.json();
+  if (!user.staff) {
+    const form = claimSchema.parse(input);
+    const claim = { reason: form.reason, details: form.details, status: "Requested", date: new Date().toISOString() };
+    const rows = await sql`UPDATE orders SET claim=${JSON.stringify(claim)}::jsonb, revision=revision+1
+      WHERE id=${form.id} AND customer_id=${user.customer_id} AND claim IS NULL
+        AND (status <> 'Cancelled' OR paid)
+        AND (${form.reason} <> 'Cancel before dispatch' OR status IN ('Received','Confirmed','Packed'))
+      RETURNING id`;
+    if (!rows.length) throw new ShopError("This request is unavailable or already submitted. Refresh your orders.", 409);
+    return { id: form.id };
+  }
+
+  const form = staffSchema.parse(input);
+  const [row] = await sql`SELECT * FROM orders WHERE id=${form.id} AND revision=${form.revision}`;
+  if (!row) throw new ShopError("This order changed. Refresh before saving.", 409);
+  const order = row as Order;
+  const nextStage = order.status === "Cancelled" ? null : stages[stages.indexOf(order.status)+1];
+  const canCancel = form.status === "Cancelled" && ["Received","Confirmed","Packed"].includes(order.status);
+  if (form.status !== order.status && form.status !== nextStage && !canCancel) {
+    throw new ShopError("Choose the next delivery stage or cancel before dispatch.");
+  }
+  if ((form.paid || !["Received","Cancelled"].includes(form.status)) && form.shipping === null) {
+    throw new ShopError("Enter shipping charges. Use 0 for free shipping.");
+  }
+  if (order.paid && (!form.paid || order.shipping !== form.shipping)) {
+    throw new ShopError("Payment and shipping charges are locked after receipt.");
+  }
+  if (["Shipped","Delivered"].includes(form.status) && (!form.carrier || !form.tracking)) {
+    throw new ShopError("Enter the courier and tracking number.");
+  }
+  let claim = order.claim;
+  if (claim && form.decision) {
+    if (claim.status === "Refund issued" && form.decision !== claim.status) throw new ShopError("This refund was already issued.");
+    if (form.decision === "Refund issued" && (!order.paid || claim.status !== "Approved" && claim.status !== form.decision)) {
+      throw new ShopError("Approve the request and confirm the payment before recording an issued refund.");
+    }
+    if (form.decision !== "Requested" && !form.reply) throw new ShopError("Add a reply for the customer.");
+    claim = { ...claim, status: form.decision, reply: form.reply };
+  }
+  if (form.status !== order.status) order.history.push({ status: form.status, date: new Date().toISOString() });
+  const updated = await sql`UPDATE orders SET status=${form.status}, shipping=${form.shipping}, paid=${form.paid},
+    carrier=${form.carrier}, tracking=${form.tracking}, history=${JSON.stringify(order.history)}::jsonb,
+    claim=${claim ? JSON.stringify(claim) : null}::jsonb, revision=revision+1
+    WHERE id=${form.id} AND revision=${form.revision} RETURNING id`;
+  if (!updated.length) throw new ShopError("Another update was saved. Refresh before retrying.", 409);
+  return { id: form.id };
+});

@@ -84,6 +84,7 @@
   mix-blend-mode: multiply;
 }
 .headerActions { justify-content: flex-end; }
+.accountLink { display: flex; align-items: center; gap: 7px; min-height: 42px; font-size: 11px; font-weight: 600; color: var(--wine); }
 
 
 .bagButton {
@@ -398,6 +399,8 @@
 }
 
 .footer a:not(.wordmark) { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; }
+.footer nav { display: grid; align-self: flex-start; gap: 8px; }
+.footer nav strong { font: 700 23px/1.2 var(--display); }
 
 
 .dialog {
@@ -482,6 +485,8 @@
 }
 
 @media (max-width: 760px) {
+  .accountLink span { display: none; }
+  .headerActions { gap: 8px; }
   .headerInner { width: calc(100% - 32px); min-height: 66px; }
   .nav { gap: 12px; }
   .nav a:nth-child(n+2) { display: none; }
@@ -506,6 +511,7 @@
   .delivery { grid-template-columns: 1fr; gap: 20px; padding-block: 48px; }
   .footer { justify-content: center; gap: 17px 23px; padding: 23px 13px; }
   .footer .wordmark { flex-basis: 100%; justify-self: center; }
+  .footer nav { width: min(100%, 360px); text-align: center; justify-items: center; }
 }
 
 @media (max-width: 580px) {

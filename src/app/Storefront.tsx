@@ -3,19 +3,19 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowRight, ArrowUpRight, ChevronDown, Flower2,
-  Image as ImageIcon, MessageCircle, Minus, Pause, Play, Plus, RotateCcw,
-  ShoppingBag, Sparkles, Star, Truck, X,
+  ArrowRight, ChevronDown, Flower2,
+  Image as ImageIcon, Minus, Pause, Play, Plus, RotateCcw,
+  ShoppingBag, Sparkles, Star, Truck, UserRound, X,
 } from "lucide-react";
 import {
   formatNailsPrice, nailSets, nailsAssets, nailsDelivery, nailsFilters, nailsPrice,
-  nailsWhatsApp, type NailSet,
+  type NailSet,
 } from "@/data/anvera-nails";
+import { bagStorageKey, readBag, type Bag } from "@/lib/shop";
+import { ShopFooter } from "./ShopFooter";
 import styles from "./storefront.module.css";
 
-const bagStorageKey = "anvera-nails-bag-v1";
 const setPrice = formatNailsPrice(nailsPrice);
-type Bag = Record<string, number>;
 type Panel = { type: "product"; product: NailSet } | { type: "bag" };
 
 function Rating({ product }: { product: NailSet }) {
@@ -153,22 +153,14 @@ export default function Storefront() {
   const [panel, setPanel] = useState<Panel | null>(null);
 
   useEffect(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(bagStorageKey) ?? "{}");
-      if (saved && typeof saved === "object") {
-        const quantities = saved as Record<string, unknown>;
-        const entries = nailSets.flatMap(({ id }) => {
-          const quantity = quantities[id];
-          return typeof quantity === "number" && Number.isSafeInteger(quantity) && quantity > 0 && quantity <= 99
-            ? [[id, quantity] as const]
-            : [];
-        });
-        setBag(Object.fromEntries(entries));
-      }
-    } catch {
-      // The bag still works when browser storage is unavailable.
-    }
+    setBag(readBag());
+    if (location.hash === "#bag") setPanel({ type: "bag" });
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setBag(readBag());
+    };
+    window.addEventListener("pageshow", restore);
     setBagLoaded(true);
+    return () => window.removeEventListener("pageshow", restore);
   }, []);
 
   useEffect(() => {
@@ -184,12 +176,6 @@ export default function Storefront() {
   const bagItems = nailSets.filter(({ id }) => bag[id] > 0);
   const itemCount = bagItems.reduce((total, { id }) => total + bag[id], 0);
   const subtotal = itemCount * nailsPrice;
-  const checkoutMessage = [
-    "Hi Anvéra Nails! I’d like to order:",
-    ...bagItems.map(({ id, name }) => `• ${name} × ${bag[id]} — ${formatNailsPrice(bag[id] * nailsPrice)}`),
-    `Subtotal: ${formatNailsPrice(subtotal)}`,
-    "Please confirm availability, shipping charges and payment details. I can share my delivery PIN code here.",
-  ].join("\n");
 
   function changeQuantity(id: string, delta: number) {
     setBag((previous) => {
@@ -214,11 +200,12 @@ export default function Storefront() {
         <div className={styles.headerInner}>
           <nav className={styles.nav} aria-label="Anvéra Nails">
             <a href="#anvera-collection">Shop</a>
-            <a href="#anvera-film">The film</a>
+            <a href="/tracking">Track order</a>
             <a href="#anvera-delivery">Delivery</a>
           </nav>
           <a href="#anvera-top" className={styles.wordmark} aria-label="Anvéra Nails home"><img src="/logo.jpeg" width="1600" height="950" alt="The Anvéra’s Nail" /></a>
           <div className={styles.headerActions}>
+            <a href="/account" className={styles.accountLink} aria-label="My account or sign in"><UserRound size={19} /><span>My account</span></a>
             <button type="button" className={styles.bagButton} onClick={() => setPanel({ type: "bag" })} aria-label={`Open bag, ${itemCount} items`}>
               <ShoppingBag size={19} aria-hidden="true" /><span>{itemCount}</span>
             </button>
@@ -305,16 +292,13 @@ export default function Storefront() {
             </details>
             <details>
               <summary>How do I place my order? <ChevronDown size={17} aria-hidden="true" /></summary>
-              <p>Add your sets to the bag and continue to WhatsApp. Send the prefilled message so the shop can confirm availability, payment and delivery details.</p>
+              <p>Sign in at checkout, add your delivery address and review your sets. Place your order request, then confirm shipping and payment with the shop on WhatsApp.</p>
             </details>
           </div>
         </section>
       </main>
 
-      <footer className={styles.footer}>
-        <a href="#anvera-top" className={styles.wordmark} aria-label="Anvéra Nails, back to top"><img src="/logo.jpeg" width="1600" height="950" alt="The Anvéra’s Nail" /></a>
-        <a href={nailsWhatsApp} target="_blank" rel="noreferrer"><MessageCircle size={16} /> WhatsApp support <ArrowUpRight size={13} /></a>
-      </footer>
+      <ShopFooter />
 
       {panel?.type === "product" && (
         <ShopDialog key={panel.product.id} title={panel.product.name} close={() => setPanel(null)}>
@@ -350,8 +334,8 @@ export default function Storefront() {
                 <div className={styles.bagSummary}>
                   <p><strong>Subtotal</strong><strong>{formatNailsPrice(subtotal)}</strong></p>
                   <p><Truck size={16} /> Estimated delivery in {nailsDelivery}</p>
-                  <a className={styles.primary} href={`${nailsWhatsApp}?text=${encodeURIComponent(checkoutMessage)}`} target="_blank" rel="noreferrer">Order on WhatsApp <ArrowUpRight size={17} /></a>
-                  <small>Availability, shipping and payment are confirmed in chat.</small>
+                  <a className={styles.primary} href="/checkout">Continue to checkout <ArrowRight size={17} /></a>
+                  <small>Review your address and order before submitting.</small>
                 </div>
               </>
             ) : (

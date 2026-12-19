@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: "https://theanvera.in/", changeFrequency: "weekly", priority: 1 }];
+  return ["", "privacy-policy", "terms-and-conditions", "refund-policy", "shipping-policy", "contact"].map(path => ({
+    url: "https://theanvera.in/" + path,
+    changeFrequency: path ? "monthly" : "weekly",
+    priority: path ? 0.5 : 1,
+  }));
 }
