@@ -75,7 +75,14 @@
 .nav a:hover, .footer a:hover { color: #a24c70; }
 
 .wordmark { display: grid; justify-items: center; }
-.wordmark img { width: 149px; height: 84px; object-fit: cover; mix-blend-mode: multiply; }
+.wordmark img {
+  width: 158px;
+  height: 84px;
+  object-fit: cover;
+  object-position: center bottom;
+  filter: contrast(1.16) brightness(1.12);
+  mix-blend-mode: multiply;
+}
 .headerActions { justify-content: flex-end; }
 
 
@@ -478,7 +485,7 @@
   .headerInner { width: calc(100% - 32px); min-height: 66px; }
   .nav { gap: 12px; }
   .nav a:nth-child(n+2) { display: none; }
-  .wordmark img { width: 119px; height: 70px; }
+  .wordmark img { width: 132px; height: 70px; }
   .bagButton { padding-right: 0; }
   .hero { grid-template-columns: minmax(0, 1fr); }
   .heroCopy { padding: 38px 20px 32px; align-items: center; text-align: center; }
