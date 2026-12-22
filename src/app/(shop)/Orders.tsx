@@ -6,6 +6,7 @@ import { decisions, orderDate, reasons, stages, type Customer, type Order } from
 import { request, useAccount } from "@/lib/client";
 import { AddressBlock, AddressFields, ErrorNote, orderChat, Summary } from "./Fields";
 import { Auth } from "./Auth";
+import { OfflineReviews } from "./OfflineReviews";
 
 type View = "account" | "tracking" | "refund" | "staff" | "login" | "signup";
 type Actions = ReturnType<typeof useAccount>;
@@ -120,6 +121,11 @@ function OrderDetail({ order, view, placed, actions }: { order: Order; view: Vie
       {order.tracking && <p>Courier · {order.carrier}<br />Tracking number · <strong>{order.tracking}</strong></p>}
       {!cancelled && order.status !== "Delivered" && <p>Estimated delivery in 7–10 days after confirmation.</p>}
       <Summary items={order.items} shipping={order.shipping} />
+      {order.status === "Delivered" && view === "tracking" && (
+        <div className="stack">
+          {order.items.map(item => <a key={item.id} href={"/#review/" + item.id}>Review {item.name}</a>)}
+        </div>
+      )}
       <p>Payment · {order.claim?.status === "Refund issued" ? "Refund issued" : order.paid ? "Received" : cancelled ? "No payment due" : "Awaiting confirmation"}</p>
       {!order.paid && !cancelled && view !== "staff" && <a className="action" href={orderChat(order)} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Confirm on WhatsApp</a>}
       <details open={view === "staff"}><summary>Delivery details</summary><AddressBlock address={order.address} /><p>{order.email}</p><p>{order.notes}</p></details>
@@ -178,6 +184,7 @@ export function Orders({ view, selected, placed }: { view: View; selected?: stri
           </> : <p>{staff ? "Orders will appear here." : "Your orders will appear here after checkout."}</p>}
           {!staff && <a href="/#anvera-collection">Shop the collection</a>}
         </section>
+        {staff && <OfflineReviews />}
         {view === "refund" && <a href="/refund-policy">Refund and cancellation policy</a>}
       </div>
       {profile && customer ? <AddressBook customer={customer} actions={actions} /> :

@@ -5,28 +5,21 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight, ChevronDown, Flower2,
   Image as ImageIcon, Minus, Pause, Play, Plus, RotateCcw,
-  ShoppingBag, Sparkles, Star, Truck, UserRound, X,
+  ShoppingBag, Sparkles, Truck, UserRound, X,
 } from "lucide-react";
 import {
   formatNailsPrice, nailSets, nailsAssets, nailsDelivery, nailsFilters, nailsPrice,
-  type NailSet,
+  nailPhoto, relatedSets, type NailFilter, type NailSet,
 } from "@/data/anvera-nails";
 import { bagStorageKey, readBag, type Bag } from "@/lib/shop";
+import { request } from "@/lib/client";
+import { NailGallery } from "./NailGallery";
+import { Rating, Reviews, type Summary } from "./Reviews";
 import { ShopFooter } from "./ShopFooter";
 import styles from "./storefront.module.css";
 
 const setPrice = formatNailsPrice(nailsPrice);
-type Panel = { type: "product"; product: NailSet } | { type: "bag" };
-
-function Rating({ product }: { product: NailSet }) {
-  return (
-    <span className={styles.rating}>
-      <Star size={12} fill="currentColor" aria-hidden="true" />
-      <strong aria-label={`${product.preview.rating} out of 5`}>{product.preview.rating}</strong>
-      <span>({product.preview.count} sample ratings)</span>
-    </span>
-  );
-}
+type Panel = { type: "product"; product: NailSet; review?: boolean } | { type: "bag" };
 
 function Film() {
   const video = useRef<HTMLVideoElement>(null);
@@ -110,49 +103,57 @@ function ShopDialog({ title, drawer, close, children }: {
   );
 }
 
-function ProductDetail({ product, add }: { product: NailSet; add: (id: string) => void }) {
-  const [photoIndex, setPhotoIndex] = useState(0);
-  const image = product.photos[photoIndex];
-
-  return (
+function ProductDetail({ product, filter, add, open, summary, onRated, review }: {
+  product: NailSet;
+  filter: NailFilter;
+  add: (id: string) => void;
+  open: (set: NailSet) => void;
+  summary?: Summary;
+  onRated: (summary: Summary) => void;
+  review?: boolean;
+}) {
+  const { category, matches } = relatedSets(product, filter);
+  return <>
     <div className={styles.productDetail}>
-      <div className={styles.detailGallery}>
-        <img src={`${nailsAssets}/${image.file}`} alt={image.alt} className={styles.detailImage} />
-        {product.photos.length > 1 && (
-          <div className={styles.thumbnails} aria-label="Product photos">
-            {product.photos.map((photo, index) => (
-              <button type="button" key={photo.file} aria-label={index === 0 ? "Show boxed set" : "Show nails on hand"} aria-pressed={photoIndex === index} onClick={() => setPhotoIndex(index)}>
-                <img src={`${nailsAssets}/${photo.file}`} alt="" />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <NailGallery product={product} />
       <div className={styles.detailCopy}>
-        <p className={styles.eyebrow}>Press-on nail set</p>
+        <p className={styles.eyebrow}>{category} · Press-ons</p>
         <h2>{product.name}</h2>
-        <Rating product={product} />
-        <p className={styles.detailPrice}>{setPrice} <span>sale price</span></p>
+        <Rating summary={summary} />
+        <p className={styles.detailPrice}>{setPrice} <span>per set</span></p>
         <p>{product.description}</p>
         <p className={styles.detailDelivery}><Truck size={18} /> Estimated delivery in {nailsDelivery}</p>
         <button type="button" className={styles.primary} onClick={() => add(product.id)}>Add to bag <ShoppingBag size={17} /></button>
-        <figure className={styles.review}>
-          <figcaption>Sample review</figcaption>
-          <blockquote>“{product.preview.review}”</blockquote>
-          <small>Illustrative rating and review for the shop preview.</small>
-        </figure>
+        <Reviews id={product.id} onRated={onRated} focus={!!review} />
       </div>
     </div>
-  );
+    {matches.length > 0 && <section className={styles.related} aria-label="Recommended sets">
+      <p className={styles.eyebrow}>You may also like</p>
+      <h3>More from {category}</h3>
+      <div>
+        {matches.map(set => <button type="button" key={set.id} onClick={() => open(set)} aria-label={"View " + set.name + " details"}>
+          <img src={nailPhoto(set.photos[0].file)} alt={set.photos[0].alt} loading="lazy" />
+          <strong>{set.name}</strong><span>{setPrice}</span>
+        </button>)}
+      </div>
+    </section>}
+  </>;
 }
 
 export default function Storefront() {
   const [filter, setFilter] = useState<(typeof nailsFilters)[number]>("All sets");
   const [bag, setBag] = useState<Bag>({});
   const [bagLoaded, setBagLoaded] = useState(false);
+  const [ratings, setRatings] = useState<Record<string, Summary>>({});
   const [panel, setPanel] = useState<Panel | null>(null);
 
   useEffect(() => {
+    void request<Record<string, Summary>>("reviews").then(setRatings).catch(() => {});
+    if (location.hash.startsWith("#review/")) {
+      const product = nailSets.find(p => location.hash === "#review/" + p.id);
+      if (product) setPanel({ type: "product", product, review: true });
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
     setBag(readBag());
     if (location.hash === "#bag") setPanel({ type: "bag" });
     const restore = (event: PageTransitionEvent) => {
@@ -225,7 +226,7 @@ export default function Storefront() {
         </section>
 
         <div className={styles.serviceBar}>
-          <div><Flower2 aria-hidden="true" /><span>Seven press-on styles</span></div>
+          <div><Flower2 aria-hidden="true" /><span>{nailSets.length} press-on styles</span></div>
           <div><ShoppingBag aria-hidden="true" /><span>{setPrice} per set</span></div>
           <a href="#anvera-delivery"><Truck aria-hidden="true" /><span>{nailsDelivery} delivery</span></a>
         </div>
@@ -234,7 +235,7 @@ export default function Storefront() {
           <div className={styles.collectionHeading}>
             <p className={styles.eyebrow}>Shop Anvéra Nails</p>
             <h2 id="collection-heading">The nail edit</h2>
-            <p>Pick your set. Tap a design to see its photos and details.</p>
+            <p><span aria-live="polite">{products.length} sets</span> · Tap a design for a full preview.</p>
           </div>
           <div className={styles.filters} role="group" aria-label="Filter nail sets">
             {nailsFilters.map((name) => (
@@ -246,17 +247,17 @@ export default function Storefront() {
               <article key={product.id} className={styles.card}>
                 <button className={styles.cardLink} type="button" onClick={() => setPanel({ type: "product", product })} aria-label={`View ${product.name} details`}>
                   <span className={styles.cardImage}>
-                    <img src={`${nailsAssets}/${product.photos[0].file}`} alt={product.photos[0].alt} loading="lazy" width="640" height="640" />
+                    <img src={nailPhoto(product.photos[0].file)} alt={product.photos[0].alt} loading="lazy" width="640" height="640" />
                     {product.photos.length > 1 && (
                       <>
-                        <img className={styles.cardAlternate} src={`${nailsAssets}/${product.photos[1].file}`} alt="" loading="lazy" width="640" height="640" />
+                        <img className={styles.cardAlternate} src={nailPhoto(product.photos[1].file)} alt="" loading="lazy" width="640" height="640" />
                         <span className={styles.photoCount}><ImageIcon size={13} aria-hidden="true" /> {product.photos.length} photos</span>
                       </>
                     )}
                   </span>
                   <h3>{product.name}</h3>
                   <span className={styles.finish}>{product.finish}</span>
-                  <Rating product={product} />
+                  <Rating summary={ratings[product.id]} />
                 </button>
                 <div className={styles.cardBottom}>
                   <span>{setPrice}</span>
@@ -302,7 +303,10 @@ export default function Storefront() {
 
       {panel?.type === "product" && (
         <ShopDialog key={panel.product.id} title={panel.product.name} close={() => setPanel(null)}>
-          <ProductDetail product={panel.product} add={addToBag} />
+          <ProductDetail product={panel.product} add={addToBag} filter={filter} review={panel.review}
+            open={product => setPanel({ type: "product", product })}
+            summary={ratings[panel.product.id]}
+            onRated={summary => setRatings(previous => ({ ...previous, [panel.product.id]: summary }))} />
         </ShopDialog>
       )}
       {panel?.type === "bag" && (
@@ -317,7 +321,7 @@ export default function Storefront() {
                 <ul className={styles.bagItems}>
                   {bagItems.map((product) => (
                     <li key={product.id}>
-                      <img src={`${nailsAssets}/${product.photos[0].file}`} alt="" width="78" height="78" />
+                      <img src={nailPhoto(product.photos[0].file)} alt="" width="78" height="78" />
                       <div>
                         <h3>{product.name}</h3>
                         <span>{formatNailsPrice(nailsPrice * bag[product.id])}</span>

@@ -5,6 +5,7 @@ export const policies: Record<string, PolicyContent> = {
   "privacy-policy": {
     title: "Privacy policy",
     sections: [
+      ["Product reviews", "Reviews submitted through your account are checked against delivered orders. We also publish feedback shared directly with the shop with permission. We display the rating, comment and publication date. Your account details stay private. Please leave personal details out of your comment."],
       ["What we collect", "When you register, we store your name, email and secure hashes of your password and recovery code. When you order, we collect the recipient’s name, mobile number, delivery address, selected items and any delivery instructions. We keep order, payment status, shipment and support records so we can fulfil and resolve your requests."],
       ["How we use your information", "We use this information to sign you in, process purchases, arrange deliveries, answer questions, investigate problems and prevent misuse. The delivery address on each order is kept with that order. Saving a separate address for future checkouts is optional."],
       ["Cookies and local storage", "An essential session cookie keeps you signed in for up to 30 days. We store bag contents and a checkout reference in your browser so that you can return to checkout and retry a submission. We use short-lived hashed identifiers to limit repeated login attempts."],
@@ -16,7 +17,7 @@ export const policies: Record<string, PolicyContent> = {
     title: "Terms and conditions",
     sections: [
       ["Using this shop", "These terms cover orders for Anvéra Nails press-on nail sets. You must be legally able to enter a purchase agreement or have a parent or guardian place the order. Use accurate contact and delivery details and keep your sign-in information and recovery code private."],
-      ["Products and prices", "Prices are in Indian rupees per set. The photographs show the design and styling. Lighting and screen settings can affect colour. Ask us about fit and sizing before ordering. Ratings marked as samples are illustrative and do not represent verified purchases."],
+      ["Products and prices", "Prices are in Indian rupees per set. The photographs show the design and styling. Lighting and screen settings can affect colour. Ask us about fit and sizing before ordering. Customers can review sets after delivery. Each account contributes one rating per design."],
       ["Placing an order", "Check your items, quantities, address and subtotal before submitting. An order number acknowledges your request. We confirm availability, delivery coverage, shipping charges and the final amount with you before payment. You may decline the quoted amount. If we cannot fulfil a paid order, we will arrange a refund."],
       ["Payment and delivery", "Use only the payment instructions confirmed by the shop. A submitted request does not itself take payment. We record payment after verifying receipt. Delivery estimates start after order confirmation. Tell us promptly if your delivery details change."],
       ["Cancellations and disputes", "Our shipping and refund policies describe delivery, cancellation and resolution options. Contact us with your order number if something goes wrong. These terms are subject to applicable Indian law and preserve your statutory consumer rights."],

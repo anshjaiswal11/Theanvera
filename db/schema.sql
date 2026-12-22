@@ -51,3 +51,31 @@ ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE request_limits ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS reviews (
+  customer_id uuid NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  product_id text NOT NULL,
+  stars smallint NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  body text NOT NULL CHECK (char_length(trim(body)) BETWEEN 5 AND 800),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (customer_id, product_id)
+);
+CREATE INDEX IF NOT EXISTS product_reviews ON reviews(product_id, updated_at DESC);
+ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS offline_reviews (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id text NOT NULL,
+  stars smallint NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  body text NOT NULL CHECK (char_length(trim(body)) BETWEEN 5 AND 800),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (product_id, body)
+);
+ALTER TABLE offline_reviews ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE VIEW store_reviews WITH (security_invoker = true) AS
+  SELECT customer_id AS id, product_id, stars, body, updated_at, true AS verified
+  FROM reviews
+  UNION ALL
+  SELECT id, product_id, stars, body, created_at, false
+  FROM offline_reviews;

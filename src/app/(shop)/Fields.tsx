@@ -1,5 +1,5 @@
 import { states, type Address, type Order } from "@/lib/shop";
-import { nailsAssets, formatNailsPrice as price, nailsWhatsApp } from "@/data/anvera-nails";
+import { nailPhoto, formatNailsPrice as price, nailsWhatsApp } from "@/data/anvera-nails";
 
 export function AddressFields({ address, name }: { address?: Address | null; name: string }) {
   return (
@@ -27,7 +27,7 @@ export function Summary({ items, shipping }: { items: Order["items"]; shipping: 
   return (
     <div className="stack summary">
       {items.map(item => <div className="item" key={item.id}>
-        <img src={nailsAssets + "/" + item.photo} width="64" height="64" alt="" />
+        <img src={nailPhoto(item.photo)} width="64" height="64" alt="" />
         <div><strong>{item.name}</strong><small>{price(item.price)} × {item.quantity}</small></div>
         <strong>{price(item.price * item.quantity)}</strong>
       </div>)}
