@@ -46,7 +46,7 @@ export default function Product({ params }: Props) {
         <Price set={set} />
         <p>{set.description}</p>
         <Buy set={set} showBag />
-        <p className="fine">Estimated delivery in India in 7–10 days. Review the final amount including shipping before paying. Contact us on WhatsApp for a delivery quote.</p>
+        <p className="fine">Free shipping within India. Estimated delivery in 7–10 days after payment confirmation.</p>
         <p><a href="/blog/press-on-nail-size-guide">Check your nail size</a> · <a href="/custom-nails">Request a custom version</a></p>
         <p className="tags">{categories.map(c => <a key={c.slug} href={collectionPath(c.slug)}>{c.filter}</a>)}</p>
         <ProductReviews id={set.id} />

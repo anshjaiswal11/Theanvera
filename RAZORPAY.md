@@ -1,6 +1,6 @@
 # Anvéra checkout operations
 
-The shop accepts order requests with WhatsApp follow-up until live payments are enabled. Online orders have their own payment status. The receipt is in Track order and My account. The store does not send an email or SMS receipt.
+Catalogue checkout opens Razorpay immediately. The store keeps a pending checkout for retries and confirms the order only after verifying payment. The receipt is in Track order and My account. The store does not send an email or SMS receipt.
 
 ## Before accepting money
 
@@ -16,16 +16,16 @@ The shop accepts order requests with WhatsApp follow-up until live payments are 
 | RAZORPAY_KEY_ID | Live key ID from the approved merchant |
 | RAZORPAY_KEY_SECRET | Matching live API secret |
 | RAZORPAY_WEBHOOK_SECRET | Same separate secret as the live webhook |
-| RAZORPAY_SHIPPING_INR | Leave unset for individual quotes. Set a whole rupee amount from 0 to 10000 only if the business offers flat shipping across India. Zero means free shipping. |
+| RAZORPAY_SHIPPING_INR | Set to `0` for standard delivery included in catalogue prices. An empty value defaults to zero. An invalid fee disables checkout. |
 
 5. Check that the approved domain opens the correct merchant checkout, includes shipping and shows the exact total. Verify an authorised live purchase against Razorpay payment records, the shop receipt, webhook deliveries and eventual settlement before relying on live payments. Never use a test key to fulfil orders.
 
 ## Handling orders
 
-- For a quote, leave the order at Received, enter the shipping charge in Staff, save, then let the customer know to sign in and use Track order. Once payment starts, shipping is locked.
+- If payment is interrupted, resume the original checkout from Track order. Matching unpaid checkouts can be reused for 24 hours. The shop keeps the bag until it observes a verified payment. Custom design quotes are handled separately.
 - If a customer reports a debit, use Check payment status on their original order before requesting another payment. Compare the amount, order ID and payment reference with Razorpay. Only a verified capture confirms an online order. Review delayed payments on cancelled orders manually.
 - Initiate approved refunds in Razorpay. The shop records the gateway's reported refund amount. Confirm processing in the dashboard before updating the request or promising a credit. No staff form initiates money movement.
-- If the gateway goes offline, do not dispatch unpaid orders. If live mode is disabled, the site falls back to order requests and payment synchronisation pauses. Reconcile outstanding transactions when service resumes.
+- If the gateway goes offline, do not dispatch unpaid orders. If live mode is disabled, catalogue checkout and payment synchronisation pause. Reconcile outstanding transactions when service resumes.
 
 ## Local test
 

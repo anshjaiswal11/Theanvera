@@ -315,11 +315,11 @@ export default function Storefront() {
           <div>
             <details open>
               <summary>When will my nails arrive? <ChevronDown size={17} aria-hidden="true" /></summary>
-              <p>Estimated delivery is {nailsDelivery}. Share your PIN code on WhatsApp to confirm delivery and shipping charges.</p>
+              <p>Shipping within India is included in the price of every catalogue set. Estimated delivery is {nailsDelivery} after payment confirmation.</p>
             </details>
             <details>
               <summary>How do I place my order? <ChevronDown size={17} aria-hidden="true" /></summary>
-              <p>Sign in at checkout, add your delivery address and review your sets. Follow the payment instructions shown there. If shipping needs a quote, confirm the total with us on WhatsApp first.</p>
+              <p>Sign in at checkout, add your delivery address and review your sets. Select Pay with Razorpay and complete payment to confirm your order.</p>
             </details>
           </div>
         </section>

@@ -100,7 +100,7 @@ export function PaymentPanel({ order, staff, enabled }: { order: Order; staff: b
   }
   useEffect(() => {
     if (!staff && !order.paid && !order.gateway_order && new URLSearchParams(location.search).has("check")) {
-      setMessage("Your order is saved. We couldn’t open Razorpay. Retry here or contact the shop.");
+      setMessage("We couldn’t open Razorpay. Your checkout is still unpaid. Retry here or contact the shop.");
     }
     if (enabled && !staff && !order.paid && order.gateway_order && !checked.current) {
       checked.current = true;
@@ -119,7 +119,8 @@ export function PaymentPanel({ order, staff, enabled }: { order: Order; staff: b
       {order.refunded_paise > 0 && <p>Refunded · ₹{(order.refunded_paise / 100).toFixed(2)}</p>}
       {order.status === "Cancelled" && order.refunded_paise < amount && <a href="/contact">Contact support about this payment</a>}
     </> : <strong>{order.status === "Cancelled" ? "Order cancelled" :
-      order.shipping === null ? "Awaiting shipping quote" : "Awaiting payment"}</strong>}
+      order.shipping === null ? "Awaiting shipping quote" : "Payment pending"}</strong>}
+    {!staff && !order.paid && order.status !== "Cancelled" && <p>We’ll confirm your order after payment is verified.</p>}
     {canPay && enabled && <button type="button" className="action" disabled={busy || pending} onClick={() => processPayment(true)}>
       <ShieldCheck size={18} /> Pay {formatNailsPrice(amount / 100)} with Razorpay
     </button>}

@@ -35,8 +35,10 @@ export const POST = endpoint(async request => {
   if (!user?.customer_id) throw new ShopError("Please sign in to place your order.", 401);
   const input = createSchema.parse(await request.json());
   const config = paymentConfig();
-  const shipping = config?.shipping ?? null;
-  const mode = config?.mode ?? null;
+  if (!config || config.shipping === null) {
+    throw new ShopError("Payment is temporarily unavailable. Please try again before placing your order.", 503);
+  }
+  const { shipping, mode } = config;
   if ((input.shipping ?? null) !== shipping || (input.gateway ?? null) !== mode) {
     throw new ShopError("Checkout changed. Reload to check shipping and payment.", 409);
   }
@@ -53,6 +55,19 @@ export const POST = endpoint(async request => {
   const id = "AN-" + randomBytes(8).toString("hex").toUpperCase();
   const address = JSON.stringify(input.address);
   const history = JSON.stringify([{ status: "Received", date: new Date().toISOString() }]);
+  // A shopper may start over in a new tab after closing Razorpay. Resume the newest
+  // matching draft, keeping the original request ID for network retries.
+  const [existing] = await sql`SELECT id, status, paid, claim FROM orders
+    WHERE customer_id=${user.customer_id} AND gateway_mode=${mode}
+      AND created_at >= now() - interval '24 hours'
+      AND items=${JSON.stringify(items)}::jsonb AND address=${address}::jsonb AND notes=${input.notes}
+      AND shipping=${shipping} AND subtotal=${subtotal}
+      AND NOT EXISTS (SELECT 1 FROM orders WHERE customer_id=${user.customer_id} AND request_id=${input.requestId})
+    ORDER BY created_at DESC LIMIT 1`;
+  if (existing && existing.status === "Received" && !existing.paid && !existing.claim) {
+    if (input.saveAddress) await sql`UPDATE customers SET address=${address}::jsonb WHERE id=${user.customer_id}`;
+    return { id: existing.id, identical: true };
+  }
   const [order] = await sql`
     WITH placed AS (
       INSERT INTO orders(id,customer_id,request_id,items,address,notes,subtotal,history,shipping,gateway_mode)
@@ -92,7 +107,7 @@ export const PATCH = endpoint(async request => {
   const order = row as Order;
   if (order.gateway_mode) {
     if (form.paid !== order.paid) throw new ShopError("Only Razorpay can confirm this payment.");
-    if (order.gateway_order && order.shipping !== form.shipping) throw new ShopError("Shipping is locked once payment starts.");
+    if ((order.shipping !== null || order.gateway_order) && order.shipping !== form.shipping) throw new ShopError("Shipping is locked to the checkout total.");
     if ((!order.paid || order.refunded_paise > 0) && !["Received","Cancelled"].includes(form.status) && form.status !== order.status) {
       throw new ShopError("Check payment and refund status before dispatch.");
     }

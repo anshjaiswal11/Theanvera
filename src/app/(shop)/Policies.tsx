@@ -21,7 +21,7 @@ export const policies: Record<string, PolicyContent> = {
       ["Custom nail requests", "Sending a design is a request for a quote. Our team will confirm what can be made, the final price, sizing, payment and delivery timing with you before work begins. Collection prices and delivery estimates apply to catalogue sets."],
       ["Using this shop", "These terms cover orders for Anvéra Nails press-on nail sets. You must be legally able to enter a purchase agreement or have a parent or guardian place the order. Use accurate contact and delivery details and keep your sign-in information and recovery code private."],
       ["Products and prices", "Prices are in Indian rupees per set. The photographs show the design and styling. Lighting and screen settings can affect colour. Ask us about fit and sizing before ordering. Customers can review sets after delivery. Each account contributes one rating per design."],
-      ["Placing an order", "Check your items, quantities, address and subtotal before submitting. An order number acknowledges your request. We confirm availability, delivery coverage, shipping charges and the final amount with you before payment. You may decline the quoted amount. If we cannot fulfil a paid order, we will arrange a refund."],
+      ["Placing an order", "Check your sets, quantities, address and total before paying. Your checkout reference lets you resume an unpaid purchase. We confirm your order after verifying payment. If we cannot fulfil a paid order, we will arrange a refund."],
       ["Payment and delivery", "An order request alone does not charge you. Follow the payment instructions shown at checkout. Where Razorpay is available, we show the total including shipping before payment. We confirm payment after verifying receipt. If your bank shows a debit but the order is pending, check Track order or contact us before trying again. Delivery estimates start after order confirmation. Tell us promptly if your delivery details change."],
       ["Cancellations and disputes", "Our shipping and refund policies describe delivery, cancellation and resolution options. Contact us with your order number if something goes wrong. These terms are subject to applicable Indian law and preserve your statutory consumer rights."],
     ],
@@ -38,7 +38,7 @@ export const policies: Record<string, PolicyContent> = {
   "shipping-policy": {
     title: "Shipping and delivery",
     sections: [
-      ["Delivery within India", "Enter the full delivery address, six-digit PIN code and a mobile number the courier can reach. We confirm serviceability and any shipping charge before you pay. The bag subtotal covers the nail sets only."],
+      ["Delivery within India", "Standard shipping within India is included in the listed price of catalogue sets. Enter your full address, six-digit PIN code and a mobile number the courier can reach. We quote custom designs separately."],
       ["When to expect your order", "Estimated delivery is 7–10 days after order confirmation. Remote destinations, holidays and courier disruptions may affect delivery. Please contact us before dispatch if you need to correct the address."],
       ["Tracking your parcel", "Sign in and select your order on the tracking page. Once dispatched, the courier name and tracking number will appear there. If your parcel is delayed, damaged or marked delivered but missing, contact us with the order number."],
     ],

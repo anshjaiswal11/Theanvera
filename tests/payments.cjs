@@ -32,7 +32,7 @@ const charge = { id: "pay_1", order_id: "order_A", amount: 53900, amount_refunde
 
 test("production requires explicit approval, matching live keys and webhook configuration", () => {
   const { api, env } = fixture();
-  assert.deepEqual(api.paymentConfig(), { mode: "test", shipping: null });
+  assert.deepEqual(api.paymentConfig(), { mode: "test", shipping: 0 });
   env.VERCEL_ENV = "production";
   assert.equal(api.paymentConfig(), null);
   env.RAZORPAY_MODE = "live";
@@ -43,12 +43,21 @@ test("production requires explicit approval, matching live keys and webhook conf
   env.RAZORPAY_APPROVED_HOST = "theanvera.in";
   assert.equal(api.paymentConfig(), null);
   env.RAZORPAY_APPROVED_HOST = "www.theanvera.in";
-  assert.deepEqual(api.paymentConfig(), { mode: "live", shipping: null });
+  assert.deepEqual(api.paymentConfig(), { mode: "live", shipping: 0 });
   env.RAZORPAY_SHIPPING_INR = "0";
   assert.equal(api.paymentConfig().shipping, 0);
   env.RAZORPAY_SHIPPING_INR = "-1";
-  assert.equal(api.paymentConfig().shipping, null);
+  assert.equal(api.paymentConfig(), null);
   assert.throws(() => api.due({ ...order, shipping: null }));
+});
+
+test("included shipping always produces an immediate payment for the listed total", () => {
+  const { api, env } = fixture();
+  for (const fee of [undefined, "", "0", "0\n"]) {
+    env.RAZORPAY_SHIPPING_INR = fee;
+    const { shipping } = api.paymentConfig();
+    assert.equal(api.due({ ...order, shipping }), 49900);
+  }
 });
 
 test("the www handoff is tamper evident and expires", () => {

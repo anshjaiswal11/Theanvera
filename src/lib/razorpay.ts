@@ -11,9 +11,10 @@ export function paymentConfig(): PaymentConfig | null {
   if (mode === "test" && process.env.VERCEL_ENV === "production") return null;
   if (mode === "live" && (process.env.VERCEL_ENV !== "production" ||
       process.env.RAZORPAY_APPROVED_HOST !== "www.theanvera.in" || !process.env.RAZORPAY_WEBHOOK_SECRET?.trim())) return null;
-  // Shipping stays quote-first until the shop configures a fixed amount.
-  const fee = process.env.RAZORPAY_SHIPPING_INR || "";
-  return { mode, shipping: /^(0|[1-9]\d{0,3}|10000)$/.test(fee) ? Number(fee) : null };
+  // Catalogue prices include delivery. Never silently switch to order-only checkout.
+  const fee = process.env.RAZORPAY_SHIPPING_INR?.trim() || "0";
+  if (!/^(0|[1-9]\d{0,3}|10000)$/.test(fee)) return null;
+  return { mode, shipping: Number(fee) };
 }
 
 export function checkSignature(data: string | Buffer, signature: string, secret?: string) {

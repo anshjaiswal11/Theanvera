@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Truck } from "lucide-react";
-import { addressSchema, bagStorageKey, orderItems, orderSubtotal, readBag, type Address, type Bag } from "@/lib/shop";
+import { addressSchema, orderItems, orderSubtotal, readBag, type Address, type Bag } from "@/lib/shop";
 import { request, useAccount } from "@/lib/client";
 import { AddressBlock, AddressFields, Consent, ErrorNote, Summary } from "../Fields";
 import { Auth } from "../Auth";
@@ -21,7 +21,7 @@ export default function Checkout() {
   const gateway = account?.payment?.mode ?? null;
   const shipping = account?.payment?.shipping ?? null;
   const total = orderSubtotal(items) + (shipping ?? 0);
-  const payNow = gateway && shipping !== null;
+  const payNow = !!gateway && shipping !== null;
 
   function continueToReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,6 +35,7 @@ export default function Checkout() {
   }
   function place(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!payNow || busy) return;
     void run(async () => {
       if (JSON.stringify(readBag()) !== JSON.stringify(bag)) throw new Error("Your bag changed. Reload checkout to review it.");
       const key = "anvera-checkout";
@@ -50,19 +51,16 @@ export default function Checkout() {
       }
       if (!result.identical) {
         localStorage.removeItem(key);
-        throw new Error("Your earlier order " + result.id + " was received. Check My account before placing a new order.");
+        throw new Error("Your previous checkout has reference " + result.id + ". Check My account before trying again.");
       }
-      if (JSON.stringify(readBag()) === JSON.stringify(bag)) localStorage.removeItem(bagStorageKey);
+      localStorage.setItem("anvera-pending-payment", result.id);
       localStorage.removeItem(key);
-      if (payNow) {
-        try { await pay(result.id, total * 100); }
-        catch {
-          // The order is already saved. Resume it without creating a second order.
-          location.replace("/tracking?placed=" + result.id + "&check=1");
-          return;
-        }
+      try {
+        const state = await pay(result.id, total * 100);
+        location.replace("/tracking?order=" + result.id + (state.paid ? "" : "&check=1"));
+      } catch {
+        location.replace("/tracking?order=" + result.id + "&check=1");
       }
-      location.replace("/tracking?placed=" + result.id);
     });
   }
 
@@ -82,14 +80,13 @@ export default function Checkout() {
           {gateway === "test" && <strong className="notice">Test mode · No real charges or delivery</strong>}
           {payNow ? <div className="payment-card stack">
             <strong>Razorpay · {formatNailsPrice(total)}</strong>
-            <p>Choose an available payment method in Razorpay. Your payment details stay with the payment provider.</p>
-            <small>If you close the window, resume the same order from My account.</small>
-          </div> : <p>We’ll confirm availability and delivery charges before payment. {gateway ?
-            "Once the quote is ready, pay with Razorpay from Track order." : "Confirm the final total with the shop on WhatsApp."} Sending a request won’t charge you.</p>}
+            <p>Choose UPI, card or net banking in Razorpay. We’ll confirm your order once payment is verified.</p>
+            <small>If you close the payment window, you can resume from My account.</small>
+          </div> : <p role="alert">Online payment is temporarily unavailable. Your bag is saved. <a href="/checkout">Reload checkout</a> or <a href="/contact">contact us</a>.</p>}
           <p>Read the <a href="/refund-policy" target="_blank">refund and cancellation policy</a>.</p>
           <Consent /><ErrorNote message={error} />
-          <button className="action" disabled={busy}>{busy ? "Please wait…" : payNow ?
-            "Pay " + formatNailsPrice(total) + " with Razorpay" : "Place order request"}</button>
+          <button className="action" disabled={busy || !payNow}>{busy ? "Opening Razorpay…" : payNow ?
+            "Pay " + formatNailsPrice(total) + " with Razorpay" : "Payment unavailable"}</button>
         </form> : <form onSubmit={continueToReview} className="panel stack">
           <h2>Delivery address</h2>
           <p>Signed in as {customer.email} · <button type="button" className="text-button" onClick={logout}>Sign out</button></p>
@@ -100,7 +97,7 @@ export default function Checkout() {
         </form>}
       <aside className="panel stack tinted"><div className="split"><h2>Order summary</h2><a href="/#bag">Edit bag</a></div>
         <Summary items={items} shipping={shipping} /><p className="inline"><Truck size={18} /> Estimated delivery in 7–10 days</p>
-        <small>India only. {shipping === null ? "Shipping is confirmed separately before payment." : "Total includes shipping."}</small>
+        <small>India only. {shipping === 0 ? "Shipping is included in the listed price." : "Review the total before payment."}</small>
       </aside>
     </div>
   </>;

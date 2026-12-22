@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Check, ChevronRight, MessageCircle } from "lucide-react";
-import { decisions, orderDate, reasons, stages, type Customer, type Order } from "@/lib/shop";
+import { bagStorageKey, decisions, orderDate, orderItems, readBag, reasons, stages, type Customer, type Order } from "@/lib/shop";
 import { request, useAccount } from "@/lib/client";
 import { AddressBlock, AddressFields, ErrorNote, orderChat, Summary } from "./Fields";
 import { Auth } from "./Auth";
@@ -95,7 +95,7 @@ function StaffForm({ order, actions }: { order: Order; actions: Actions }) {
         <option>{order.status}</option>{next && <option>{next}</option>}
         {["Received","Confirmed","Packed"].includes(order.status) && <option>Cancelled</option>}
       </select></label>
-      <label>Shipping in ₹<input type="number" name="shipping" min={0} max={10000} readOnly={order.paid || !!order.gateway_order} defaultValue={order.shipping ?? ""} /></label>
+      <label>Shipping in ₹<input type="number" name="shipping" min={0} max={10000} readOnly={order.paid || !!order.gateway_order || (!!order.gateway_mode && order.shipping !== null)} defaultValue={order.shipping ?? ""} /></label>
       <label>Courier<input name="carrier" maxLength={80} defaultValue={order.carrier || ""} /></label>
       <label>Tracking number<input name="tracking" maxLength={100} defaultValue={order.tracking || ""} /></label>
       {!order.gateway_mode && <label className="check wide"><input type="checkbox" name="paid" disabled={order.paid} defaultChecked={order.paid} /> Payment received and verified</label>}
@@ -104,7 +104,7 @@ function StaffForm({ order, actions }: { order: Order; actions: Actions }) {
       </select></label>}
       <label hidden={!order.claim} className="wide">Reply to customer<textarea name="reply" defaultValue={order.claim?.reply} maxLength={500} /></label>
     </div>
-    <small>{order.gateway_mode ? "Razorpay verifies payment. Enter shipping to enable checkout. Issue refunds in Razorpay before recording them here." :
+    <small>{order.gateway_mode ? "Only dispatch after Razorpay confirms payment. Issue refunds in Razorpay before recording them here." :
       "Verify funds separately. Updating these records does not collect payments or send refunds."} Customers can see your reply.</small>
     <button disabled={actions.busy} className="action">Save update</button>
     {saved && <p role="status">Changes saved.</p>}<ErrorNote message={actions.error} />
@@ -113,16 +113,17 @@ function StaffForm({ order, actions }: { order: Order; actions: Actions }) {
 
 function OrderDetail({ order, view, placed, actions }: { order: Order; view: View; placed: boolean; actions: Actions }) {
   const cancelled = order.status === "Cancelled";
+  const unpaid = !!order.gateway_mode && !order.paid && !cancelled;
   return <div className="stack">
-    {placed && <div role="status" className="notice"><Check size={19} /> {cancelled ? "Order cancelled" : order.paid ? "Order confirmed" : "Order saved"} · {order.id}</div>}
+    {placed && !unpaid && <div role="status" className="notice"><Check size={19} /> {cancelled ? "Order cancelled" : order.paid ? "Order confirmed" : "Order saved"} · {order.id}</div>}
     {order.gateway_mode && <PaymentPanel order={order} staff={view === "staff"} enabled={actions.account?.payment?.mode === order.gateway_mode} />}
     <section className="panel stack">
-      <div className="split"><h2>{order.status}</h2><small>{orderDate(order.created_at)}</small></div>
+      <div className="split"><h2>{unpaid ? "Checkout details" : order.status}</h2><small>{orderDate(order.created_at)}</small></div>
       <strong>{order.id}</strong>
-      <ol className="timeline">{(cancelled ? order.history.map(h => h.status) : stages).map(stage => {
+      {!unpaid && <ol className="timeline">{(cancelled ? order.history.map(h => h.status) : stages).map(stage => {
         const record = order.history.find(h => h.status === stage);
         return <li key={stage} className={record ? "done" : ""}><span>{record && <Check size={12} />}</span>{stage}{record && <small>{orderDate(record.date)}</small>}</li>;
-      })}</ol>
+      })}</ol>}
       {order.tracking && <p>Courier · {order.carrier}<br />Tracking number · <strong>{order.tracking}</strong></p>}
       {!cancelled && order.status !== "Delivered" && <p>Estimated delivery in 7–10 days after confirmation.</p>}
       <Summary items={order.items} shipping={order.shipping} />
@@ -150,6 +151,19 @@ export function Orders({ view, selected, placed }: { view: View; selected?: stri
   const { account, busy, error, logout } = actions;
   const [query, setQuery] = useState("");
   const staff = view === "staff";
+  useEffect(() => {
+    if (!account?.customer) return;
+    const id = localStorage.getItem("anvera-pending-payment");
+    const paid = account.orders.find(order => order.id === id && order.paid);
+    if (!paid) return;
+    // Never clear a different bag that was edited in another tab.
+    const items = orderItems(readBag());
+    if (items.length === paid.items.length && items.every(item =>
+      paid.items.some(p => p.id === item.id && p.quantity === item.quantity))) {
+      localStorage.removeItem(bagStorageKey);
+    }
+    localStorage.removeItem("anvera-pending-payment");
+  }, [account]);
   const [showDesigns, setShowDesigns] = useState(false);
   const profile = ["account","signup","login"].includes(view);
   const destination = profile ? "/account" : "/" + view + (selected ? "?order=" + encodeURIComponent(selected) : "");
@@ -194,7 +208,7 @@ export function Orders({ view, selected, placed }: { view: View; selected?: stri
             <label>Find an order<input type="search" placeholder={staff ? "Number, email or status" : "Order number or status"} value={query} onChange={e => setQuery(e.target.value)} /></label>
             {!results.length && <p>No matching orders.</p>}
             <div className="order-list">{results.map(o => <a className="order-link" key={o.id} aria-current={!profile && o.id === current?.id ? "true" : undefined} href={`/${profile ? "tracking" : view}?order=${o.id}`}>
-              <div><strong>{o.id}</strong><small>{orderDate(o.created_at)} · {o.status}</small>
+              <div><strong>{o.id}</strong><small>{orderDate(o.created_at)} · {o.gateway_mode && !o.paid && o.status !== "Cancelled" ? "Unpaid checkout" : o.status}</small>
                 {o.gateway_mode && <small>{o.gateway_mode === "test" && "Test · "}{o.refunded_paise ? "Refund recorded" : o.paid ? "Paid" : o.status === "Cancelled" ? "Cancelled" : o.shipping === null ? "Quote pending" : "Payment pending"}</small>}
                 {o.claim && <small>Request · {o.claim.status}</small>}</div><ChevronRight size={17} />
             </a>)}</div>

@@ -31,7 +31,7 @@ export function Summary({ items, shipping }: { items: Order["items"]; shipping: 
         <div><strong>{item.name}</strong><small>{price(item.price)} × {item.quantity}</small></div>
         <strong>{price(item.price * item.quantity)}</strong>
       </div>)}
-      <div className="split"><span>Shipping</span><span>{shipping === null ? "To be confirmed" : price(shipping)}</span></div>
+      <div className="split"><span>Shipping</span><span>{shipping === null ? "To be confirmed" : shipping === 0 ? "Free" : price(shipping)}</span></div>
       <div className="split amount"><strong>{shipping === null ? "Subtotal" : "Total"}</strong><strong>{price(subtotal + (shipping ?? 0))}</strong></div>
     </div>
   );
