@@ -145,6 +145,14 @@
 }
 
 .hero h1 em, .editorial h2 em { color: #934969; font-weight: 500; }
+.store .hero h1 { font-size: clamp(40px,6.55vw,103px); line-height: .92; }
+@media(max-width: 760px) { .store .hero h1 { font-size: clamp(42px,13vw,76px); } }
+.discover { text-align: center; margin: 64px auto 0; width: min(100% - 40px,1000px); }
+.discover .eyebrow, .discover nav { justify-content: center; }
+.discover h2 { color: var(--wine); font: 600 clamp(36px,4vw,58px)/1 var(--display); margin: 12px auto; }
+.discover p:not(.eyebrow) { max-width: 460px; margin: auto; color: var(--muted); font-size: 13px; }
+.discover .primary { margin: 22px auto 36px; }
+.discover nav { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 12px; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; }
 
 .heroDescription {
   max-width: 320px;

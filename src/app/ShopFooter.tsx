@@ -9,6 +9,8 @@ export function ShopFooter() {
         <strong>Customer care</strong>
         <a href="/account">My account</a>
         <a href="/custom-nails">Custom nails</a>
+        <a href="/blog">Nail journal</a>
+        <a href="/blog/press-on-nail-size-guide">Nail size guide</a>
         <a href="/tracking">Track order</a>
         <a href="/refund">Request a refund</a>
       </nav>

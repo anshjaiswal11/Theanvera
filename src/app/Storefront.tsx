@@ -16,6 +16,7 @@ import { request } from "@/lib/client";
 import { NailGallery } from "./NailGallery";
 import { Rating, Reviews, type Summary } from "./Reviews";
 import { ShopFooter } from "./ShopFooter";
+import { collectionPath, collections, productPath } from "@/data/collections";
 import styles from "./storefront.module.css";
 
 type Panel = { type: "product"; product: NailSet; review?: boolean } | { type: "bag" };
@@ -121,6 +122,7 @@ function ProductDetail({ product, filter, add, open, summary, onRated, review }:
         <Rating summary={summary} />
         <p className={styles.detailPrice}>{formatNailsPrice(product.price)} <span>per set</span></p>
         <p>{product.description}</p>
+        <a className={styles.textLink} href={productPath(product.id)}>View product page</a>
         <p className={styles.detailDelivery}><Truck size={18} /> Estimated delivery in {nailsDelivery}</p>
         <button type="button" className={styles.primary} onClick={() => add(product.id)}>Add to bag <ShoppingBag size={17} /></button>
         <Reviews id={product.id} onRated={onRated} focus={!!review} />
@@ -202,7 +204,7 @@ export default function Storefront() {
             <a href="#anvera-collection">Shop</a>
             <a href="/custom-nails">Custom nails</a>
             <a href="/tracking">Track order</a>
-            <a href="#anvera-delivery">Delivery</a>
+            <a href="/blog">Nail journal</a>
           </nav>
           <a href="#anvera-top" className={styles.wordmark} aria-label="Anvéra Nails home"><img src="/logo.jpeg" width="1600" height="950" alt="The Anvéra’s Nail" /></a>
           <div className={styles.headerActions}>
@@ -218,8 +220,8 @@ export default function Storefront() {
         <section className={styles.hero} aria-labelledby="anvera-heading">
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}><Sparkles size={15} aria-hidden="true" /> The press-on collection</p>
-            <h1 id="anvera-heading">Pretty at your<br /><em>fingertips.</em></h1>
-            <p className={styles.heroDescription}>From dainty French tips to bows and gold shimmer. Find your next manicure at Anvéra Nails.</p>
+            <h1 id="anvera-heading">Press-on nails<br /><em>for every look.</em></h1>
+            <p className={styles.heroDescription}>Shop bridal nail art, delicate French tips and playful polka dots. Delivered across India in {nailsDelivery}.</p>
             <a href="#anvera-collection" className={styles.primary}>Shop the collection <ArrowRight size={17} /></a>
           </div>
           <Film />
@@ -258,7 +260,11 @@ export default function Storefront() {
           <div className={styles.grid} aria-label={`${products.length} nail sets`}>
             {products.map((product) => (
               <article key={product.id} className={styles.card}>
-                <button className={styles.cardLink} type="button" onClick={() => setPanel({ type: "product", product })} aria-label={`View ${product.name} details`}>
+                <a className={styles.cardLink} href={productPath(product.id)} onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  setPanel({ type: "product", product });
+                }} aria-label={`View ${product.name} details`}>
                   <span className={styles.cardImage}>
                     <img src={nailPhoto(product.photos[0].file)} alt={product.photos[0].alt} loading="lazy" width="640" height="640" />
                     {product.photos.length > 1 && (
@@ -271,7 +277,7 @@ export default function Storefront() {
                   <h3>{product.name}</h3>
                   <span className={styles.finish}>{product.finish}</span>
                   <Rating summary={ratings[product.id]} />
-                </button>
+                </a>
                 <div className={styles.cardBottom}>
                   <span>{formatNailsPrice(product.price)}</span>
                   <button type="button" onClick={() => addToBag(product.id)} aria-label={`Add ${product.name} to bag`}>Add to bag <Plus size={15} aria-hidden="true" /></button>
@@ -294,6 +300,13 @@ export default function Storefront() {
           <img src={`${nailsAssets}/ribbon-rouge-on-hand.webp`} alt="Ribbon Rosé nails styled with a delicate gold ring" width="600" height="600" loading="lazy" />
         </section>
 
+        <section className={styles.discover} aria-label="Explore nail designs">
+          <p className={styles.eyebrow}>The nail journal</p>
+          <h2>Find your wedding nails</h2>
+          <p>Compare 3D flowers, crystal bands and gold details beside your mehendi and jewellery.</p>
+          <a className={styles.primary} href="/blog/heavy-bridal-nail-art">Shop five bridal looks <ArrowRight size={16} /></a>
+          <nav aria-label="Shop by style">{collections.map(c => <a key={c.slug} href={collectionPath(c.slug)}>{c.title}</a>)}</nav>
+        </section>
         <section className={styles.delivery} id="anvera-delivery" aria-labelledby="delivery-heading">
           <div>
             <p className={styles.eyebrow}>Ordering help</p>
