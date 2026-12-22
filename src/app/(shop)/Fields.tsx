@@ -1,4 +1,4 @@
-import { states, type Address, type Order } from "@/lib/shop";
+import { orderSubtotal, states, type Address, type Order } from "@/lib/shop";
 import { nailPhoto, formatNailsPrice as price, nailsWhatsApp } from "@/data/anvera-nails";
 
 export function AddressFields({ address, name }: { address?: Address | null; name: string }) {
@@ -23,7 +23,7 @@ export function AddressBlock({ address: a }: { address: Address }) {
 }
 
 export function Summary({ items, shipping }: { items: Order["items"]; shipping: number | null }) {
-  const subtotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
+  const subtotal = orderSubtotal(items);
   return (
     <div className="stack summary">
       {items.map(item => <div className="item" key={item.id}>

@@ -8,17 +8,16 @@ import {
   ShoppingBag, Sparkles, Truck, Upload, UserRound, X,
 } from "lucide-react";
 import {
-  formatNailsPrice, nailSets, nailsAssets, nailsDelivery, nailsFilters, nailsPrice,
+  formatNailsPrice, nailSets, nailsAssets, nailsDelivery, nailsFilters, startingPrice,
   nailPhoto, relatedSets, type NailFilter, type NailSet,
 } from "@/data/anvera-nails";
-import { bagStorageKey, readBag, type Bag } from "@/lib/shop";
+import { bagStorageKey, orderItems, orderSubtotal, readBag, type Bag } from "@/lib/shop";
 import { request } from "@/lib/client";
 import { NailGallery } from "./NailGallery";
 import { Rating, Reviews, type Summary } from "./Reviews";
 import { ShopFooter } from "./ShopFooter";
 import styles from "./storefront.module.css";
 
-const setPrice = formatNailsPrice(nailsPrice);
 type Panel = { type: "product"; product: NailSet; review?: boolean } | { type: "bag" };
 
 function Film() {
@@ -120,7 +119,7 @@ function ProductDetail({ product, filter, add, open, summary, onRated, review }:
         <p className={styles.eyebrow}>{category} · Press-ons</p>
         <h2>{product.name}</h2>
         <Rating summary={summary} />
-        <p className={styles.detailPrice}>{setPrice} <span>per set</span></p>
+        <p className={styles.detailPrice}>{formatNailsPrice(product.price)} <span>per set</span></p>
         <p>{product.description}</p>
         <p className={styles.detailDelivery}><Truck size={18} /> Estimated delivery in {nailsDelivery}</p>
         <button type="button" className={styles.primary} onClick={() => add(product.id)}>Add to bag <ShoppingBag size={17} /></button>
@@ -133,7 +132,7 @@ function ProductDetail({ product, filter, add, open, summary, onRated, review }:
       <div>
         {matches.map(set => <button type="button" key={set.id} onClick={() => open(set)} aria-label={"View " + set.name + " details"}>
           <img src={nailPhoto(set.photos[0].file)} alt={set.photos[0].alt} loading="lazy" />
-          <strong>{set.name}</strong><span>{setPrice}</span>
+          <strong>{set.name}</strong><span>{formatNailsPrice(set.price)}</span>
         </button>)}
       </div>
     </section>}
@@ -174,9 +173,9 @@ export default function Storefront() {
   }, [bag, bagLoaded]);
 
   const products = nailSets.filter((product) => filter === "All sets" || product.styles.includes(filter));
-  const bagItems = nailSets.filter(({ id }) => bag[id] > 0);
-  const itemCount = bagItems.reduce((total, { id }) => total + bag[id], 0);
-  const subtotal = itemCount * nailsPrice;
+  const bagItems = orderItems(bag);
+  const itemCount = bagItems.reduce((total, item) => total + item.quantity, 0);
+  const subtotal = orderSubtotal(bagItems);
 
   function changeQuantity(id: string, delta: number) {
     setBag((previous) => {
@@ -196,7 +195,7 @@ export default function Storefront() {
   return (
     <div className={styles.store} id="anvera-top">
       <a className={styles.skip} href="#anvera-collection">Skip to nail sets</a>
-      <div className={styles.announcement}><Sparkles size={13} aria-hidden="true" /> Collection sale · {setPrice} per set <span /> Delivery in {nailsDelivery}</div>
+      <div className={styles.announcement}><Sparkles size={13} aria-hidden="true" /> Sets from {startingPrice} <span /> Delivery in {nailsDelivery}</div>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <nav className={styles.nav} aria-label="Anvéra Nails">
@@ -228,7 +227,7 @@ export default function Storefront() {
 
         <div className={styles.serviceBar}>
           <div><Flower2 aria-hidden="true" /><span>{nailSets.length} press-on styles</span></div>
-          <div><ShoppingBag aria-hidden="true" /><span>{setPrice} per set</span></div>
+          <div><ShoppingBag aria-hidden="true" /><span>From {startingPrice} per set</span></div>
           <a href="#anvera-delivery"><Truck aria-hidden="true" /><span>{nailsDelivery} delivery</span></a>
         </div>
 
@@ -274,7 +273,7 @@ export default function Storefront() {
                   <Rating summary={ratings[product.id]} />
                 </button>
                 <div className={styles.cardBottom}>
-                  <span>{setPrice}</span>
+                  <span>{formatNailsPrice(product.price)}</span>
                   <button type="button" onClick={() => addToBag(product.id)} aria-label={`Add ${product.name} to bag`}>Add to bag <Plus size={15} aria-hidden="true" /></button>
                 </div>
               </article>
@@ -335,10 +334,10 @@ export default function Storefront() {
                 <ul className={styles.bagItems}>
                   {bagItems.map((product) => (
                     <li key={product.id}>
-                      <img src={nailPhoto(product.photos[0].file)} alt="" width="78" height="78" />
+                      <img src={nailPhoto(product.photo)} alt="" width="78" height="78" />
                       <div>
                         <h3>{product.name}</h3>
-                        <span>{formatNailsPrice(nailsPrice * bag[product.id])}</span>
+                        <span>{formatNailsPrice(product.price * product.quantity)}</span>
                         <div className={styles.quantity}>
                           <button type="button" aria-label={`Decrease ${product.name} quantity`} onClick={() => changeQuantity(product.id, -1)}><Minus size={15} /></button>
                           <span aria-label="Quantity">{bag[product.id]}</span>

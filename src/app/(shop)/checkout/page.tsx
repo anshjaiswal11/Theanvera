@@ -34,7 +34,8 @@ export default function Checkout() {
       const key = "anvera-checkout";
       const requestId = localStorage.getItem(key) || crypto.randomUUID();
       localStorage.setItem(key, requestId);
-      const result = await request<{ id: string; identical: boolean }>("orders", { ...draft, requestId, bag, accept: true });
+      const prices = Object.fromEntries(items.map(item => [item.id, item.price]));
+      const result = await request<{ id: string; identical: boolean }>("orders", { ...draft, requestId, bag, prices, accept: true });
       if (!result.identical) {
         localStorage.removeItem(key);
         throw new Error("Your earlier order " + result.id + " was received. Check My account before placing a new order.");

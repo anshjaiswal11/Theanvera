@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { nailSets } from "@/data/anvera-nails";
-import { addressSchema, decisions, orderItems, reasons, stages, type Order } from "@/lib/shop";
+import { addressSchema, decisions, orderItems, orderSubtotal, reasons, stages, type Order } from "@/lib/shop";
 import { db, endpoint, rateLimit, session, ShopError } from "@/lib/server";
 
 const orderId = z.string().regex(/^AN-[A-F0-9]{16}$/);
@@ -10,6 +10,7 @@ const createSchema = z.object({
   address: addressSchema,
   saveAddress: z.boolean(),
   bag: z.record(z.string(), z.number().int().min(1).max(99)),
+  prices: z.record(z.string(), z.number().int().positive()).optional(),
   notes: z.string().trim().max(300),
   accept: z.literal(true),
 });
@@ -32,11 +33,14 @@ export const POST = endpoint(async request => {
   const input = createSchema.parse(await request.json());
   const items = orderItems(input.bag);
   if (!items.length || Object.keys(input.bag).some(id => !nailSets.some(product => product.id === id))) {
-    throw new ShopError("Please review your bag and try again.");
+    throw new ShopError("A set is unavailable. Reload checkout to review your bag.", 409);
+  }
+  if (items.some(item => item.price !== input.prices?.[item.id])) {
+    throw new ShopError("Prices have changed. Reload checkout to review the current prices.", 409);
   }
   const sql = db();
   await rateLimit("orders:" + user.customer_id, 20);
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = orderSubtotal(items);
   const id = "AN-" + randomBytes(8).toString("hex").toUpperCase();
   const address = JSON.stringify(input.address);
   const history = JSON.stringify([{ status: "Received", date: new Date().toISOString() }]);

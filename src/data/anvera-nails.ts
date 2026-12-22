@@ -1,4 +1,3 @@
-export const nailsPrice = 699;
 export const nailsDelivery = "7–10 days";
 export const nailsAssets = "/anvera-nails";
 export const nailsWhatsApp = "https://wa.me/919026911312";
@@ -10,6 +9,7 @@ type NailStyle = Exclude<NailFilter, "All sets">;
 export type NailSet = {
   id: string;
   name: string;
+  price: number;
   finish: string;
   description: string;
   styles: NailStyle[];
@@ -18,16 +18,9 @@ export type NailSet = {
 
 export const nailSets: NailSet[] = [
   {
-    id: "petal-french",
-    name: "Petal French",
-    finish: "Blush pink · White floral tips",
-    description: "Glossy blush pink with white French tips, delicate petals and tiny gold accents.",
-    styles: ["Florals", "Soft & subtle", "French tips"],
-    photos: [{ file: "petal-french.webp", alt: "Boxed blush French nails with white flowers and gold beads" }],
-  },
-  {
     id: "buttercream-french",
     name: "Buttercream French",
+    price: 499,
     finish: "Peach nude · Pastel yellow tips",
     description: "A glossy peach-nude base with butter-yellow French tips in a soft almond silhouette.",
     styles: ["Soft & subtle", "French tips"],
@@ -37,38 +30,18 @@ export const nailSets: NailSet[] = [
     ],
   },
   {
-    id: "champagne-hour",
-    name: "Champagne Hour",
-    finish: "Taupe nude · Gold glitter",
-    description: "Taupe and milky nude meet champagne glitter and irregular gold trim on glossy almond tips.",
-    styles: ["Gold & glitz"],
-    photos: [
-      { file: "champagne-hour.webp", alt: "Boxed taupe press-ons with champagne glitter and gold borders" },
-      { file: "champagne-hour-on-hand.webp", alt: "Champagne glitter and taupe gold-trimmed nails worn on a hand" },
-    ],
-  },
-  {
     id: "espresso-stars",
     name: "Espresso Stars",
+    price: 699,
     finish: "Espresso brown · Gold starbursts",
     description: "Deep espresso tips, amber tortoiseshell and little golden starbursts on an almond set.",
     styles: ["Baddie", "Gold & glitz", "French tips"],
     photos: [{ file: "espresso-stars.webp", alt: "Boxed espresso French nails with gold starbursts and tortoiseshell accents" }],
   },
   {
-    id: "golden-glaze",
-    name: "Golden Glaze",
-    finish: "Shimmer nude · Gold chrome tips",
-    description: "A fine veil of shimmer topped with mirror-like gold French tips.",
-    styles: ["Soft & subtle", "Gold & glitz", "French tips"],
-    photos: [
-      { file: "golden-glaze.webp", alt: "Boxed nude shimmer nails with gold chrome tips" },
-      { file: "golden-glaze-on-hand.webp", alt: "Shimmer nude nails with gold chrome tips worn on a hand" },
-    ],
-  },
-  {
     id: "ribbon-rose",
     name: "Ribbon Rosé",
+    price: 699,
     finish: "Rosy shimmer · Gold bows",
     description: "Rosy pink shimmer with slim gold curves, raised gold dots and a tiny ribbon bow.",
     styles: ["Soft & subtle", "Gold & glitz"],
@@ -80,6 +53,7 @@ export const nailSets: NailSet[] = [
   {
     id: "solar-muse",
     name: "Solar Muse",
+    price: 699,
     finish: "Warm nude · Sunburst pearls",
     description: "Long nude almond tips with chocolate accents, gold details and pearl sunbursts.",
     styles: ["Baddie", "Gold & glitz"],
@@ -88,6 +62,7 @@ export const nailSets: NailSet[] = [
   {
     id: "rose-cameo",
     name: "Rose Cameo",
+    price: 699,
     finish: "Blush · Pearl pink accents",
     description: "Tiny gold dots frame blush petals and an oval pink centrepiece on an ivory base.",
     styles: ["Bridal", "Florals", "Soft & subtle", "Gold & glitz"],
@@ -96,6 +71,7 @@ export const nailSets: NailSet[] = [
   {
     id: "pearl-veil",
     name: "Pearl Veil",
+    price: 699,
     finish: "Ivory · Crystal trim",
     description: "A pearly ivory finish with clusters of tiny crystals and fine gold edging around the cuticles.",
     styles: ["Bridal", "Soft & subtle", "Gold & glitz"],
@@ -104,6 +80,7 @@ export const nailSets: NailSet[] = [
   {
     id: "gilded-vows",
     name: "Gilded Vows",
+    price: 699,
     finish: "Champagne · Jewelled bands",
     description: "Translucent champagne tips with scattered gold flecks, raised bands and crystal clusters.",
     styles: ["Bridal", "Gold & glitz"],
@@ -112,6 +89,7 @@ export const nailSets: NailSet[] = [
   {
     id: "ruby-garland",
     name: "Ruby Garland",
+    price: 799,
     finish: "Burgundy · Pink blossoms",
     description: "Wine-red tips, translucent petals and a slim gold outline alternate across this blush set.",
     styles: ["Bridal", "Florals", "French tips", "Gold & glitz"],
@@ -120,6 +98,7 @@ export const nailSets: NailSet[] = [
   {
     id: "velvet-vow",
     name: "Velvet Vow",
+    price: 799,
     finish: "Merlot · Crystal bands",
     description: "Deep merlot tips sit beside a fan of sculpted petals, silver sparkle and a jewelled band.",
     styles: ["Bridal", "Florals", "French tips", "Gold & glitz"],
@@ -128,6 +107,7 @@ export const nailSets: NailSet[] = [
   {
     id: "palace-rose",
     name: "Palace Rose",
+    price: 799,
     finish: "Mauve · Gold filigree",
     description: "Dusty mauve and cream pointed nails with sweeping gold scrolls and a hint of glitter.",
     styles: ["Bridal", "Gold & glitz"],
@@ -136,6 +116,7 @@ export const nailSets: NailSet[] = [
   {
     id: "rosewood",
     name: "Rosewood",
+    price: 799,
     finish: "Dusty rose · Metallic roses",
     description: "Rosewood shimmer, blush and raised rose motifs finished with fine gold contours.",
     styles: ["Bridal", "Florals", "Gold & glitz"],
@@ -144,6 +125,7 @@ export const nailSets: NailSet[] = [
   {
     id: "ivory-bloom",
     name: "Ivory Bloom",
+    price: 699,
     finish: "Cream · Sculpted petals",
     description: "Soft ivory nails with gold-edged tips and layers of sculpted cream petals.",
     styles: ["Bridal", "Florals", "Gold & glitz", "French tips"],
@@ -152,6 +134,7 @@ export const nailSets: NailSet[] = [
   {
     id: "ballet-bloom",
     name: "Ballet Bloom",
+    price: 699,
     finish: "Pearl pink · White petals",
     description: "Pearly pink shimmer and blush tips with gold frames and a raised white blossom.",
     styles: ["Florals", "Soft & subtle", "Gold & glitz", "Bridal"],
@@ -160,6 +143,7 @@ export const nailSets: NailSet[] = [
   {
     id: "cocoa-garden",
     name: "Cocoa Garden",
+    price: 699,
     finish: "Toffee · Floral lattice",
     description: "Caramel and cream French tips with a fine lattice, a sculpted flower and small metallic studs.",
     styles: ["Florals", "French tips", "Gold & glitz"],
@@ -168,6 +152,7 @@ export const nailSets: NailSet[] = [
   {
     id: "cherry-mix",
     name: "Cherry Mix",
+    price: 699,
     finish: "Cherry · Bows and spots",
     description: "A cherry motif, tiny dots, bows, leopard print and a wavy stripe mix burgundy with soft nude.",
     styles: ["Baddie", "Polka dots", "French tips"],
@@ -176,6 +161,7 @@ export const nailSets: NailSet[] = [
   {
     id: "love-letters",
     name: "Love Letters",
+    price: 699,
     finish: "Oxblood · Hearts and bows",
     description: "Glossy wine red alternates with fine ribbon bows and miniature burgundy hearts on cream.",
     styles: ["Baddie"],
@@ -184,6 +170,7 @@ export const nailSets: NailSet[] = [
   {
     id: "mocha-confetti",
     name: "Mocha Confetti",
+    price: 699,
     finish: "Cocoa · Blush dots",
     description: "Glossy cocoa, a little flower and pink dotted nails with thin metallic outlines.",
     styles: ["Polka dots", "Florals", "Baddie"],
@@ -192,6 +179,7 @@ export const nailSets: NailSet[] = [
   {
     id: "wild-truffle",
     name: "Wild Truffle",
+    price: 699,
     finish: "Espresso · Leopard print",
     description: "Leopard spots and a silver star accent break up glossy, deep espresso nails.",
     styles: ["Baddie"],
@@ -200,6 +188,7 @@ export const nailSets: NailSet[] = [
   {
     id: "midnight-ink",
     name: "Midnight Ink",
+    price: 699,
     finish: "Navy · Leopard tips",
     description: "Pointed inky blue tips, sheer blush panels and navy leopard spots with a flash of shimmer.",
     styles: ["Baddie", "French tips"],
@@ -208,6 +197,7 @@ export const nailSets: NailSet[] = [
   {
     id: "plum-safari",
     name: "Plum Safari",
+    price: 699,
     finish: "Plum · Tonal leopard",
     description: "Dark berry spots over a shimmery plum base, with a different pattern on every nail.",
     styles: ["Baddie"],
@@ -216,6 +206,7 @@ export const nailSets: NailSet[] = [
   {
     id: "cherry-dots",
     name: "Cherry Dots",
+    price: 699,
     finish: "Wine · Ivory dots",
     description: "A short, softly squared set with alternating glossy wine nails and burgundy dots on ivory.",
     styles: ["Polka dots"],
@@ -224,6 +215,7 @@ export const nailSets: NailSet[] = [
   {
     id: "sweetheart",
     name: "Sweetheart",
+    price: 699,
     finish: "Red · Heart tips",
     description: "Fine red stripes, tiny hearts, dotted accents and curved cherry tips on a creamy base.",
     styles: ["Polka dots", "French tips"],
@@ -232,6 +224,7 @@ export const nailSets: NailSet[] = [
   {
     id: "bow-belle",
     name: "Bow Belle",
+    price: 699,
     finish: "Pink · Dotted French",
     description: "Black dots on white French tips, a glossy pink base and a tiny pink bow.",
     styles: ["Polka dots", "French tips", "Soft & subtle"],
@@ -240,6 +233,7 @@ export const nailSets: NailSet[] = [
   {
     id: "mulberry-bloom",
     name: "Mulberry Bloom",
+    price: 699,
     finish: "Berry · Pink petals",
     description: "A deep berry manicure with sheer pink flowers, little gold centres and curved tips.",
     styles: ["Florals", "French tips", "Bridal"],
@@ -248,6 +242,7 @@ export const nailSets: NailSet[] = [
   {
     id: "latte-blossom",
     name: "Latte Blossom",
+    price: 699,
     finish: "Mocha · Cream florals",
     description: "Soft mocha nails alternate with cream petals, delicate gold lines and chocolate tips.",
     styles: ["Florals", "Soft & subtle", "French tips"],
@@ -256,6 +251,7 @@ export const nailSets: NailSet[] = [
   {
     id: "cranberry-kiss",
     name: "Cranberry Kiss",
+    price: 699,
     finish: "Burgundy · Pearl petals",
     description: "Burgundy, nude and ivory nails with miniature dots, a dimensional flower and a slim dark outline.",
     styles: ["Polka dots", "Florals", "Baddie"],
@@ -264,12 +260,15 @@ export const nailSets: NailSet[] = [
   {
     id: "bronze-daisy",
     name: "Bronze Daisy",
+    price: 699,
     finish: "Copper · Monochrome dots",
     description: "Mirror-like bronze, black dots on cream and white daisies with tiny golden centres.",
     styles: ["Polka dots", "Florals", "Gold & glitz"],
     photos: [{ file: "/Polka dots and baddie colllection/WhatsApp Image 2026-12-21 at 11.52.23 PM.jpeg", alt: "Bronze Daisy press-ons in copper with monochrome dots" }],
   },
 ];
+
+export const startingPrice = formatNailsPrice(Math.min(...nailSets.map(set => set.price)));
 
 export function nailPhoto(file: string) {
   return file.startsWith("/") ? file : nailsAssets + "/" + file;

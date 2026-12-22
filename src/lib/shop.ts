@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nailSets, nailsPrice } from "@/data/anvera-nails";
+import { nailSets } from "@/data/anvera-nails";
 
 export const bagStorageKey = "anvera-nails-bag-v1";
 export type Bag = Record<string, number>;
@@ -20,8 +20,12 @@ export function readBag(): Bag {
 
 export function orderItems(bag: Bag) {
   return nailSets.filter(p => bag[p.id]).map(p => ({
-    id: p.id, name: p.name, quantity: bag[p.id], price: nailsPrice, photo: p.photos[0].file,
+    id: p.id, name: p.name, quantity: bag[p.id], price: p.price, photo: p.photos[0].file,
   }));
+}
+
+export function orderSubtotal(items: ReturnType<typeof orderItems>) {
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 }
 
 export const states = [

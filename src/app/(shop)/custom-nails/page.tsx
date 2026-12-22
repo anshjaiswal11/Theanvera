@@ -16,8 +16,8 @@ export default function CustomNailsPage() {
       <h1>Your design, <em>your nails.</em></h1>
       <p>Send us a nail look you love. Dressing for a special occasion? Add a photo of your outfit so we can match the colours and details.</p>
       <div className="design-look">
-        <img src="/anvera-nails/champagne-hour-on-hand.webp" alt="Champagne and blush nails with gold details" />
-        <img src="/anvera-nails/champagne-hour.webp" alt="The matching press-on set" />
+        <img src="/anvera-nails/buttercream-french-on-hand.webp" alt="Buttercream French nails with pastel yellow tips" />
+        <img src="/anvera-nails/buttercream-french.webp" alt="The matching press-on set" />
       </div>
       <p className="inline"><MessageCircle size={20} /> We’ll contact you to confirm the design, sizing, price and delivery date before we start.</p>
     </section>
