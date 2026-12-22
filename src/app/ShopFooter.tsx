@@ -8,6 +8,7 @@ export function ShopFooter() {
       <nav aria-label="Customer care">
         <strong>Customer care</strong>
         <a href="/account">My account</a>
+        <a href="/custom-nails">Custom nails</a>
         <a href="/tracking">Track order</a>
         <a href="/refund">Request a refund</a>
       </nav>

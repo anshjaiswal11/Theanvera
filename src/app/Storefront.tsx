@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight, ChevronDown, Flower2,
   Image as ImageIcon, Minus, Pause, Play, Plus, RotateCcw,
-  ShoppingBag, Sparkles, Truck, UserRound, X,
+  ShoppingBag, Sparkles, Truck, Upload, UserRound, X,
 } from "lucide-react";
 import {
   formatNailsPrice, nailSets, nailsAssets, nailsDelivery, nailsFilters, nailsPrice,
@@ -201,6 +201,7 @@ export default function Storefront() {
         <div className={styles.headerInner}>
           <nav className={styles.nav} aria-label="Anvéra Nails">
             <a href="#anvera-collection">Shop</a>
+            <a href="/custom-nails">Custom nails</a>
             <a href="/tracking">Track order</a>
             <a href="#anvera-delivery">Delivery</a>
           </nav>
@@ -230,6 +231,19 @@ export default function Storefront() {
           <div><ShoppingBag aria-hidden="true" /><span>{setPrice} per set</span></div>
           <a href="#anvera-delivery"><Truck aria-hidden="true" /><span>{nailsDelivery} delivery</span></a>
         </div>
+
+        <section className={styles.custom} aria-labelledby="custom-heading">
+          <div className={styles.customPhotos} aria-hidden="true">
+            <img src="/anvera-nails/ribbon-rouge.webp" alt="" />
+            <img src="/anvera-nails/ribbon-rouge-on-hand.webp" alt="" />
+          </div>
+          <div>
+            <p className={styles.eyebrow}>Made for you</p>
+            <h2 id="custom-heading">Your dream nails, <em>made to match.</em></h2>
+            <p>Share a nail design you love and an optional outfit photo. We’ll get in touch with a custom quote.</p>
+          </div>
+          <a className={styles.primary} href="/custom-nails"><Upload size={16} /> Upload your design</a>
+        </section>
 
         <section className={styles.collection} id="anvera-collection" aria-labelledby="collection-heading">
           <div className={styles.collectionHeading}>

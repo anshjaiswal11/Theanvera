@@ -6,7 +6,7 @@ import "./shop.css";
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={styles.store}>
-      <div className={styles.announcement}>Press-on sets · ₹699 each <span /> Delivery in 7–10 days</div>
+      <div className={styles.announcement}>Collection sets · ₹699 each <span /> Delivery in 7–10 days</div>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <nav className={styles.nav}><a className="inline" href="/#anvera-collection"><ArrowLeft size={16} /> Shop</a><a href="/tracking">Track order</a></nav>

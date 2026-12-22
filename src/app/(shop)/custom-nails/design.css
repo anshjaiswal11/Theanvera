@@ -1,0 +1,54 @@
+.shop-page .design-page {
+  display: grid;
+  grid-template-columns: minmax(0,.82fr) minmax(0,1.16fr);
+  gap: clamp(32px,6vw,82px);
+  align-items: start;
+}
+.design-intro { padding-top: 22px; font-size: 14px; }
+.design-intro em { color: #934969; font-weight: 500; }
+.design-intro .inline { font-size: 12px; gap: 14px; }
+.design-look {
+  position: relative; width: 100%; margin: 6px auto 16px;
+  background: #fbe5e9 url('/anvera-nails/pink-silk.webp') center/cover;
+  padding: 6% 7%; border-radius: 9px;
+}
+.design-look img {
+  width: 76%; aspect-ratio: 1; object-fit: cover; border: 5px solid var(--ivory);
+  box-shadow: 1px 5px 19px #4b152429; transform: rotate(-4deg);
+}
+.design-look img + img { position: absolute; bottom: -3%; right: 4%; width: 42%; transform: rotate(7deg); }
+.design-form fieldset { min-width: 0; margin: 0; padding: 0; }
+.shop-page .design-form h2 { margin-bottom: 6px; }
+.design-photos { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.photo-input { min-width: 0; position: relative; font-size: 12px; }
+.photo-input strong { display: block; min-height: 25px; }
+.photo-input strong span { font-weight: 400; font-size: 10px; white-space: nowrap; }
+.photo-choice {
+  width: 100%; height: clamp(140px,13vw,185px); display: flex; flex-direction: column;
+  position: relative; gap: 7px; align-items: center; justify-content: center;
+  border: 1px dashed #ba8898; background: #fff6f5; color: var(--wine); border-radius: 7px;
+  font-weight: 600; overflow: hidden;
+}
+.photo-choice:hover { background: var(--pink); }
+.photo-choice img { width: 100%; height: 100%; object-fit: contain; }
+.photo-choice span {
+  position: absolute; bottom: 6px; padding: 3px 12px; font-size: 11px;
+  background: var(--ivory); border-radius: 22px;
+}
+.photo-clear {
+  position: absolute; right: 6px; top: 31px; background: white; color: var(--wine);
+  border-radius: 50%; padding: 8px; box-shadow: 0 2px 8px #49162925;
+}
+.photo-input p { color: #8d173a; margin-top: 5px; }
+.shop-page .design-private { display: flex; align-items: flex-start; gap: 9px; font-size: 11px; }
+.design-private svg { margin-top: 2px; }
+@media(max-width: 800px) {
+  .shop-page .design-page { display: block; }
+  .design-intro { padding-top: 0; margin-bottom: 22px; }
+  .design-intro .design-look { display: none; }
+  .shop-page .design-intro { gap: 12px; }
+  .design-photos { gap: 9px; }
+  .photo-input strong span { display: block; margin-bottom: 6px; }
+  .photo-input strong { min-height: 44px; }
+  .photo-clear { top: 50px; }
+}

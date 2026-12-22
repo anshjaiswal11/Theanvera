@@ -92,6 +92,11 @@
 .shop-page .tabs { display: flex; border-bottom: 1px solid var(--line); }
 .shop-page .tabs button { flex: 1; font-weight: 600; padding: 12px; border-bottom: 2px solid transparent; }
 .shop-page .tabs button[aria-pressed=true] { border-color: var(--wine); color: var(--wine); }
+.shop-page .staff-tabs { margin-bottom: 22px; }
+.shop-page .request-link { text-align: left; width: 100%; }
+.shop-page .design-references { display: flex; gap: 12px; }
+.shop-page .design-references a { flex: 1; min-width: 0; }
+.shop-page .design-references img { width: 100%; height: clamp(180px,23vw,300px); object-fit: contain; background: #fbf1ef; border-radius: 5px; margin-bottom: 6px; }
 .shop-page .recovery, .shop-page .notice, .shop-page .error-note { padding: 15px; background: var(--pink); border-radius: 5px; color: var(--wine); }
 .shop-page .recovery { user-select: all; }
 .shop-page .error-note { color: #942231; background: #ffe9e9; }

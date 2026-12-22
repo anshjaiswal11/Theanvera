@@ -70,7 +70,7 @@ export async function rateLimit(key: string, max: number) {
   if (row.attempts > max) throw new ShopError("Too many attempts. Please try again in 15 minutes.", 429);
 }
 
-export function endpoint(handler: (request: NextRequest) => Promise<unknown>) {
+export function endpoint(handler: (request: NextRequest) => Promise<unknown>, maxBytes = 16000) {
   return async (request: NextRequest) => {
     const headers = { "Cache-Control": "private, no-store" };
     try {
@@ -80,7 +80,7 @@ export function endpoint(handler: (request: NextRequest) => Promise<unknown>) {
             request.headers.get("content-type")?.split(";")[0] !== "application/json") {
           throw new ShopError("Please submit this form from the shop.", 403);
         }
-        if (Number(request.headers.get("content-length")) > 16000) throw new ShopError("Form too large.", 413);
+        if (Number(request.headers.get("content-length")) > maxBytes) throw new ShopError("Form too large.", 413);
       }
       return NextResponse.json(await handler(request), { headers });
     } catch (err) {

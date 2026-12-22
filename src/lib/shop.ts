@@ -72,7 +72,18 @@ export type Order = {
   email?: string;
 };
 export type Customer = { name: string; email: string; address: Address | null };
-export type Account = { customer: Customer | null; orders: Order[]; staff: boolean };
+export type Account = { customer: Customer | null; orders: Order[]; staff: boolean; designs?: CustomNails[] };
+export const designStages = ["New", "Contacted", "Designing", "Completed", "Closed"] as const;
+export type CustomNails = {
+  id: string;
+  name: string;
+  phone: string;
+  preferences: string;
+  has_outfit: boolean;
+  status: typeof designStages[number];
+  revision: number;
+  created_at: string;
+};
 export function orderDate(value: string) {
   return new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 }

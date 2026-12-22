@@ -5,6 +5,7 @@ export const policies: Record<string, PolicyContent> = {
   "privacy-policy": {
     title: "Privacy policy",
     sections: [
+      ["Custom designs", "When you request a custom set, we store your design and optional outfit photos, name, phone number and notes. Our staff use them to plan your design, prepare a quote and contact you by phone or WhatsApp. These photos are private and we do not publish them. Share only images you have permission to use. To request deletion, contact us with your reference number."],
       ["Product reviews", "Reviews submitted through your account are checked against delivered orders. We also publish feedback shared directly with the shop with permission. We display the rating, comment and publication date. Your account details stay private. Please leave personal details out of your comment."],
       ["What we collect", "When you register, we store your name, email and secure hashes of your password and recovery code. When you order, we collect the recipient’s name, mobile number, delivery address, selected items and any delivery instructions. We keep order, payment status, shipment and support records so we can fulfil and resolve your requests."],
       ["How we use your information", "We use this information to sign you in, process purchases, arrange deliveries, answer questions, investigate problems and prevent misuse. The delivery address on each order is kept with that order. Saving a separate address for future checkouts is optional."],
@@ -16,6 +17,7 @@ export const policies: Record<string, PolicyContent> = {
   "terms-and-conditions": {
     title: "Terms and conditions",
     sections: [
+      ["Custom nail requests", "Sending a design is a request for a quote. Our team will confirm what can be made, the final price, sizing, payment and delivery timing with you before work begins. Collection prices and delivery estimates apply to catalogue sets."],
       ["Using this shop", "These terms cover orders for Anvéra Nails press-on nail sets. You must be legally able to enter a purchase agreement or have a parent or guardian place the order. Use accurate contact and delivery details and keep your sign-in information and recovery code private."],
       ["Products and prices", "Prices are in Indian rupees per set. The photographs show the design and styling. Lighting and screen settings can affect colour. Ask us about fit and sizing before ordering. Customers can review sets after delivery. Each account contributes one rating per design."],
       ["Placing an order", "Check your items, quantities, address and subtotal before submitting. An order number acknowledges your request. We confirm availability, delivery coverage, shipping charges and the final amount with you before payment. You may decline the quoted amount. If we cannot fulfil a paid order, we will arrange a refund."],

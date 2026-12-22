@@ -7,6 +7,7 @@ import { request, useAccount } from "@/lib/client";
 import { AddressBlock, AddressFields, ErrorNote, orderChat, Summary } from "./Fields";
 import { Auth } from "./Auth";
 import { OfflineReviews } from "./OfflineReviews";
+import { DesignInbox } from "./DesignInbox";
 
 type View = "account" | "tracking" | "refund" | "staff" | "login" | "signup";
 type Actions = ReturnType<typeof useAccount>;
@@ -145,6 +146,7 @@ export function Orders({ view, selected, placed }: { view: View; selected?: stri
   const { account, busy, error, logout } = actions;
   const [query, setQuery] = useState("");
   const staff = view === "staff";
+  const [showDesigns, setShowDesigns] = useState(false);
   const profile = ["account","signup","login"].includes(view);
   const destination = profile ? "/account" : "/" + view + (selected ? "?order=" + encodeURIComponent(selected) : "");
   if (!account) return <p role="status">{error || "Loading…"}</p>;
@@ -161,15 +163,25 @@ export function Orders({ view, selected, placed }: { view: View; selected?: stri
       <Auth destination={destination} initial={staff ? "staff" : view === "signup" ? "signup" : "login"} />
     </div>;
   }
-  const { customer, orders } = account;
+  const { customer, orders, designs = [] } = account;
+  const newDesigns = designs.filter(d => d.status === "New").length;
   const current = selected ? orders.find(o => o.id === selected) : orders[0];
   const results = orders.filter(o => [o.id, o.email, o.status, o.claim?.status].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <div className="split page-title">
-      <div><p className="kicker">{staff ? "Staff area" : customer?.email}</p><h1>{profile ? "Hello, " + customer?.name : headings[view]}</h1></div>
+      <div><p className="kicker">{staff ? "Staff area" : customer?.email}</p>
+        <h1>{staff && showDesigns ? "Custom nails" : profile ? "Hello, " + customer?.name : headings[view]}</h1>
+      </div>
       <button className="text-button" onClick={logout} disabled={busy}>Sign out</button>
     </div>
+    {staff && <div className="tabs staff-tabs" role="group" aria-label="Manage shop">
+      <button type="button" aria-pressed={!showDesigns} onClick={() => setShowDesigns(false)}>Orders</button>
+      <button type="button" aria-pressed={showDesigns} onClick={() => setShowDesigns(true)}>
+        Custom nails{newDesigns > 0 && " (" + newDesigns + " new)"}
+      </button>
+    </div>}
     {error && <ErrorNote message={error} />}
+    {staff && showDesigns ? <DesignInbox actions={actions} designs={designs} /> :
     <div className={placed ? "columns show-receipt" : "columns"}>
       <div className="stack">
         <section className="panel stack">
@@ -191,6 +203,6 @@ export function Orders({ view, selected, placed }: { view: View; selected?: stri
         current ? <OrderDetail key={current.id} order={current} view={view} placed={!!placed} actions={actions} /> :
         <div className="panel stack"><h2>{selected ? "Order unavailable" : "Need help?"}</h2>
           <p>Check the order number and sign in with the account used at checkout. For WhatsApp orders, contact the shop.</p><a href="/contact">Contact support</a></div>}
-    </div>
+    </div>}
   </>;
 }

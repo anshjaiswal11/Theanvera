@@ -79,3 +79,19 @@ CREATE OR REPLACE VIEW store_reviews WITH (security_invoker = true) AS
   UNION ALL
   SELECT id, product_id, stars, body, created_at, false
   FROM offline_reviews;
+
+CREATE TABLE IF NOT EXISTS custom_nails (
+  id text PRIMARY KEY,
+  request_key uuid UNIQUE NOT NULL,
+  name text NOT NULL,
+  phone text NOT NULL CHECK (phone ~ '^[6-9][0-9]{9}$'),
+  preferences text NOT NULL DEFAULT '',
+  design bytea NOT NULL,
+  outfit bytea,
+  status text NOT NULL DEFAULT 'New'
+    CHECK (status IN ('New','Contacted','Designing','Completed','Closed')),
+  revision integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE custom_nails ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS custom_nails_dates ON custom_nails(created_at DESC);
