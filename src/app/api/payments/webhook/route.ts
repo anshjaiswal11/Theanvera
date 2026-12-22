@@ -5,7 +5,8 @@ import type { Order } from "@/lib/shop";
 export async function POST(request: Request) {
   const config = paymentConfig();
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-  if (!config || !secret) return new Response(null, { status: 503 });
+  if (!secret) return new Response(null, { status: 503 });
+  if (Number(request.headers.get("content-length")) > 262144) return new Response(null, { status: 413 });
   const body = Buffer.from(await request.arrayBuffer());
   if (!checkSignature(body, request.headers.get("x-razorpay-signature") ?? "", secret)) {
     return new Response(null, { status: 401 });
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
   catch { return new Response(null, { status: 400 }); }
   const ack = () => Response.json({ ok: true });
   if (!["order.paid","payment.captured","refund.processed"].includes(event?.event)) return ack();
+  if (!config) return new Response(null, { status: 503 });
   const entity = event.payload?.payment?.entity;
   const refund = event.payload?.refund?.entity;
   const paymentId = payRef.safeParse(entity?.id || refund?.payment_id);

@@ -33,12 +33,25 @@ function loadCheckout() {
 }
 
 export async function pay(id: string, amount: number): Promise<State> {
+  const start = await request<State | Start | { ticket: string; amount: number; currency: string }>("payments", { action: "start", id, amount });
+  if ("paid" in start) return start;
+  if (start.amount !== amount || start.currency !== "INR") throw new Error("Check your order total.");
+  if ("ticket" in start) {
+    const form = document.createElement("form");
+    form.action = "https://www.theanvera.in/razorpay";
+    form.method = "post";
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "ticket";
+    input.value = start.ticket;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+    return new Promise<State>((_, reject) => window.setTimeout(() => reject(new Error("Return to your order to check payment.")), 20000));
+  }
   await loadCheckout();
   const Checkout = window.Razorpay;
   if (!Checkout) throw new Error("Could not open Razorpay.");
-  const start = await request<State | Start>("payments", { action: "start", id, amount });
-  if ("paid" in start) return start;
-  if (start.amount !== amount || start.currency !== "INR") throw new Error("Check your order total.");
   return new Promise<State>((resolve, reject) => {
     let returned = false;
     const instance = new Checkout({

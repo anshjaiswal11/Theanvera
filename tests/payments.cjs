@@ -41,12 +41,28 @@ test("production requires explicit approval, matching live keys and webhook conf
   env.RAZORPAY_WEBHOOK_SECRET = "different";
   assert.equal(api.paymentConfig(), null);
   env.RAZORPAY_APPROVED_HOST = "theanvera.in";
+  assert.equal(api.paymentConfig(), null);
+  env.RAZORPAY_APPROVED_HOST = "www.theanvera.in";
   assert.deepEqual(api.paymentConfig(), { mode: "live", shipping: null });
   env.RAZORPAY_SHIPPING_INR = "0";
   assert.equal(api.paymentConfig().shipping, 0);
   env.RAZORPAY_SHIPPING_INR = "-1";
   assert.equal(api.paymentConfig().shipping, null);
   assert.throws(() => api.due({ ...order, shipping: null }));
+});
+
+test("the www handoff is tamper evident and expires", () => {
+  const { api } = fixture();
+  const id = "AN-1234567890ABCDEF";
+  const ticket = api.checkoutTicket(id, "order_ABC", 49900);
+  assert.deepEqual(api.readTicket(ticket), { id, ref: "order_ABC", amount: 49900 });
+  assert.equal(api.readTicket(ticket.replace("49900", "1")), null);
+  assert.equal(api.readTicket(ticket + ".extra"), null);
+  const original = Date.now;
+  try {
+    Date.now = () => original() + 121000;
+    assert.equal(api.readTicket(ticket), null);
+  } finally { Date.now = original; }
 });
 
 test("signatures are bound to the exact bytes and correct secret", () => {

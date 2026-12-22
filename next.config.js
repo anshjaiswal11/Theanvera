@@ -5,7 +5,8 @@ module.exports = {
   },
   async redirects() {
     return [
-      { source: "/:path*", has: [{ type: "host", value: "www\\.theanvera\\.in" }], destination: "https://theanvera.in/:path*", permanent: true },
+      // The storefront owns the cart and session. Only the payment page uses the approved www host.
+      { source: "/:path((?!razorpay$).*)", has: [{ type: "host", value: "www\\.theanvera\\.in" }], destination: "https://theanvera.in/:path*", permanent: true },
       { source: "/anvera-nails", destination: "/", permanent: true },
     ];
   },

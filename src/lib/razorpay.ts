@@ -10,7 +10,7 @@ export function paymentConfig(): PaymentConfig | null {
   if (!key?.startsWith("rzp_" + mode + "_") || !process.env.RAZORPAY_KEY_SECRET?.trim()) return null;
   if (mode === "test" && process.env.VERCEL_ENV === "production") return null;
   if (mode === "live" && (process.env.VERCEL_ENV !== "production" ||
-      process.env.RAZORPAY_APPROVED_HOST !== "theanvera.in" || !process.env.RAZORPAY_WEBHOOK_SECRET?.trim())) return null;
+      process.env.RAZORPAY_APPROVED_HOST !== "www.theanvera.in" || !process.env.RAZORPAY_WEBHOOK_SECRET?.trim())) return null;
   // Shipping stays quote-first until the shop configures a fixed amount.
   const fee = process.env.RAZORPAY_SHIPPING_INR || "";
   return { mode, shipping: /^(0|[1-9]\d{0,3}|10000)$/.test(fee) ? Number(fee) : null };
@@ -20,6 +20,21 @@ export function checkSignature(data: string | Buffer, signature: string, secret?
   if (!secret || !/^[\da-f]{64}$/i.test(signature)) return false;
   const expected = createHmac("sha256", secret).update(data).digest();
   return timingSafeEqual(expected, Buffer.from(signature, "hex"));
+}
+
+// A short-lived POST carries no address, customer cookie or payment credentials across hosts.
+export function checkoutTicket(id: string, ref: string, amount: number) {
+  const data = ["checkout-v1", id, ref, amount, Date.now() + 120000].join(".");
+  return data + "." + createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!).update(data).digest("hex");
+}
+
+export function readTicket(ticket: string) {
+  const [version, id, ref, amount, expires, signature, ...extra] = ticket.split(".");
+  if (extra.length || version !== "checkout-v1" || !signature || !/^AN-[A-F0-9]{16}$/.test(id) ||
+      !orderRef.safeParse(ref).success || !/^\d+$/.test(amount) || !/^\d+$/.test(expires) ||
+      Number(expires) <= Date.now() ||
+      !checkSignature(ticket.slice(0, ticket.lastIndexOf(".")), signature, process.env.RAZORPAY_KEY_SECRET)) return null;
+  return { id, ref, amount: Number(amount) };
 }
 
 async function gateway(path: string, body?: object) {

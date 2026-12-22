@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db, endpoint, session, rateLimit, ShopError } from "@/lib/server";
-import { checkSignature, due, openOrder, paymentConfig, payRef, syncPayment } from "@/lib/razorpay";
+import { checkSignature, checkoutTicket, due, openOrder, paymentConfig, payRef, syncPayment } from "@/lib/razorpay";
 import type { Order } from "@/lib/shop";
 
 const input = z.object({
@@ -48,6 +48,9 @@ export const POST = endpoint(async request => {
     if (state.paid || state.pending) return state;
   }
   const ref = await openOrder(order);
+  if (config.mode === "live") {
+    return { ticket: checkoutTicket(order.id, ref, due(order)), amount: due(order), currency: "INR" };
+  }
   return { key: process.env.RAZORPAY_KEY_ID, order_id: ref, amount: due(order), currency: "INR",
     prefill: { name: order.address.name, email: user.email, contact: "+91" + order.address.phone } };
 });

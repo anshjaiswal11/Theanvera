@@ -4,15 +4,15 @@ The shop accepts order requests with WhatsApp follow-up until live payments are 
 
 ## Before accepting money
 
-1. Obtain Razorpay approval for the nail shop and the checkout domain `theanvera.in`. Approval for a different business or URL is insufficient. Use the merchant account Razorpay approves for this store.
+1. Obtain Razorpay approval for the nail shop and the checkout domain `www.theanvera.in`. The storefront at `theanvera.in` authenticates the customer, saves the order and posts a signed two-minute ticket to `https://www.theanvera.in/razorpay`. This is the only page exempt from the www redirect. It verifies the amount against the database and returns to the signed-in tracking page after checkout. Keep both domains attached to the same Vercel project.
 2. Check that the orders migration at the end of `db/schema.sql` has been applied to the target database. Back up the database before schema changes.
-3. Select automatic capture in Razorpay. Authorised payments remain pending until captured. Configure the merchant's live webhook at `https://theanvera.in/api/payments/webhook` for `payment.captured`, `order.paid` and `refund.processed` with a separate random secret. Check webhook delivery after deployment. The disabled endpoint returns 503.
+3. Select automatic capture in Razorpay. Authorised payments remain pending until captured. Configure the merchant's live webhook at `https://theanvera.in/api/payments/webhook` for `payment.captured`, `order.paid` and `refund.processed` with a separate random secret. Check webhook delivery after deployment. A configured endpoint rejects unsigned requests with 401. Missing credentials return 503 for payment events.
 4. Set the following **server-side** Vercel Production variables together and redeploy. Use sensitive variables for secrets. Never put secrets in source, browser code, screenshots, logs or chat.
 
 | Variable | Value |
 | --- | --- |
 | RAZORPAY_MODE | `live` |
-| RAZORPAY_APPROVED_HOST | `theanvera.in` only after approval |
+| RAZORPAY_APPROVED_HOST | `www.theanvera.in` only after approval |
 | RAZORPAY_KEY_ID | Live key ID from the approved merchant |
 | RAZORPAY_KEY_SECRET | Matching live API secret |
 | RAZORPAY_WEBHOOK_SECRET | Same separate secret as the live webhook |
