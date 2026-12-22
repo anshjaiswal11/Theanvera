@@ -5,6 +5,7 @@ export async function request<T = unknown>(path: string, data?: object, method =
   const response = await fetch("/api/" + path, {
     method: data ? method : "GET",
     cache: "no-store",
+    signal: path === "payments" || (path === "orders" && method === "POST") ? AbortSignal.timeout?.(30000) : undefined,
     headers: { "Content-Type": "application/json" },
     body: data ? JSON.stringify(data) : undefined,
   });

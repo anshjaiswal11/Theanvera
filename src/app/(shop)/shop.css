@@ -99,6 +99,8 @@
 .shop-page .design-references img { width: 100%; height: clamp(180px,23vw,300px); object-fit: contain; background: #fbf1ef; border-radius: 5px; margin-bottom: 6px; }
 .shop-page .recovery, .shop-page .notice, .shop-page .error-note { padding: 15px; background: var(--pink); border-radius: 5px; color: var(--wine); }
 .shop-page .recovery { user-select: all; }
+.shop-page .payment-card { padding: 20px; border: 1px solid var(--line); background: linear-gradient(120deg,#fff5f4,#fae8e9); color: var(--wine); border-radius: 8px; gap: 10px; }
+.shop-page .payment-card .text-button { display: flex; gap: 8px; align-items: center; min-height: 40px; }
 .shop-page .error-note { color: #942231; background: #ffe9e9; }
 .shop-page .notice:not(.stack) { display: flex; align-items: center; gap: 10px; }
 .shop-page hr { margin: 0; border-top: 1px solid var(--line); }

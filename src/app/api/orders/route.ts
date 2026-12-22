@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { nailSets } from "@/data/anvera-nails";
+import { paymentConfig } from "@/lib/razorpay";
 import { addressSchema, decisions, orderItems, orderSubtotal, reasons, stages, type Order } from "@/lib/shop";
 import { db, endpoint, rateLimit, session, ShopError } from "@/lib/server";
 
@@ -13,6 +14,8 @@ const createSchema = z.object({
   prices: z.record(z.string(), z.number().int().positive()).optional(),
   notes: z.string().trim().max(300),
   accept: z.literal(true),
+  shipping: z.number().int().nullable().optional(),
+  gateway: z.enum(["live", "test"]).nullable().optional(),
 });
 const claimSchema = z.object({
   id: orderId, reason: z.enum(reasons),
@@ -31,6 +34,12 @@ export const POST = endpoint(async request => {
   const user = await session();
   if (!user?.customer_id) throw new ShopError("Please sign in to place your order.", 401);
   const input = createSchema.parse(await request.json());
+  const config = paymentConfig();
+  const shipping = config?.shipping ?? null;
+  const mode = config?.mode ?? null;
+  if ((input.shipping ?? null) !== shipping || (input.gateway ?? null) !== mode) {
+    throw new ShopError("Checkout changed. Reload to check shipping and payment.", 409);
+  }
   const items = orderItems(input.bag);
   if (!items.length || Object.keys(input.bag).some(id => !nailSets.some(product => product.id === id))) {
     throw new ShopError("A set is unavailable. Reload checkout to review your bag.", 409);
@@ -46,16 +55,17 @@ export const POST = endpoint(async request => {
   const history = JSON.stringify([{ status: "Received", date: new Date().toISOString() }]);
   const [order] = await sql`
     WITH placed AS (
-      INSERT INTO orders(id,customer_id,request_id,items,address,notes,subtotal,history)
+      INSERT INTO orders(id,customer_id,request_id,items,address,notes,subtotal,history,shipping,gateway_mode)
       VALUES (${id},${user.customer_id},${input.requestId},${JSON.stringify(items)}::jsonb,
-              ${address}::jsonb,${input.notes},${subtotal},${history}::jsonb)
+              ${address}::jsonb,${input.notes},${subtotal},${history}::jsonb,${shipping},${mode})
       ON CONFLICT (customer_id,request_id) DO UPDATE SET request_id=excluded.request_id
-      RETURNING id,customer_id,address,items,notes
+      RETURNING id,customer_id,address,items,notes,gateway_mode,shipping
     ), saved AS (
       UPDATE customers SET address=placed.address FROM placed
       WHERE customers.id=placed.customer_id AND placed.id=${id} AND ${input.saveAddress}
     )
-    SELECT id, (address=${address}::jsonb AND items=${JSON.stringify(items)}::jsonb AND notes=${input.notes}) AS identical FROM placed`;
+    SELECT id, (address=${address}::jsonb AND items=${JSON.stringify(items)}::jsonb AND notes=${input.notes}
+      AND gateway_mode IS NOT DISTINCT FROM ${mode} AND shipping IS NOT DISTINCT FROM ${shipping}) AS identical FROM placed`;
   return { id: order.id, identical: order.identical };
 });
 
@@ -80,6 +90,14 @@ export const PATCH = endpoint(async request => {
   const [row] = await sql`SELECT * FROM orders WHERE id=${form.id} AND revision=${form.revision}`;
   if (!row) throw new ShopError("This order changed. Refresh before saving.", 409);
   const order = row as Order;
+  if (order.gateway_mode) {
+    if (form.paid !== order.paid) throw new ShopError("Only Razorpay can confirm this payment.");
+    if (order.gateway_order && order.shipping !== form.shipping) throw new ShopError("Shipping is locked once payment starts.");
+    if ((!order.paid || order.refunded_paise > 0) && !["Received","Cancelled"].includes(form.status) && form.status !== order.status) {
+      throw new ShopError("Check payment and refund status before dispatch.");
+    }
+    if (form.decision === "Refund issued" && !order.refunded_paise) throw new ShopError("Verify the processed Razorpay refund first.");
+  }
   const nextStage = order.status === "Cancelled" ? null : stages[stages.indexOf(order.status)+1];
   const canCancel = form.status === "Cancelled" && ["Received","Confirmed","Packed"].includes(order.status);
   if (form.status !== order.status && form.status !== nextStage && !canCancel) {

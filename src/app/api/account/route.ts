@@ -5,6 +5,7 @@ import {
   secret, session, setCookie, ShopError, tokenHash,
 } from "@/lib/server";
 import { addressSchema } from "@/lib/shop";
+import { paymentConfig } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
 const email = z.string().trim().toLowerCase().email("Enter a valid email address.").max(254);
@@ -20,19 +21,22 @@ const formSchema = z.discriminatedUnion("action", [
 
 export const GET = endpoint(async () => {
   const user = await session();
-  if (!user) return { customer: null, staff: false, orders: [] };
+  const payment = paymentConfig();
+  if (!user) return { customer: null, staff: false, orders: [], payment };
   const sql = db();
   if (user.staff) {
     const [orders, designs] = await sql.transaction([
-      sql`SELECT o.*, c.email FROM orders o JOIN customers c ON o.customer_id=c.id ORDER BY o.created_at DESC`,
+      sql`SELECT o.*, c.email FROM orders o JOIN customers c ON o.customer_id=c.id
+        WHERE o.gateway_mode IS DISTINCT FROM 'test' OR ${payment?.mode === "test"}::boolean ORDER BY o.created_at DESC`,
       sql`SELECT id, name, phone, preferences, outfit IS NOT NULL AS has_outfit, status, revision, created_at
           FROM custom_nails ORDER BY created_at DESC`,
     ]);
-    return { staff: true, customer: null, orders, designs };
+    return { staff: true, customer: null, orders, designs, payment };
   }
   const { name, email, address } = user;
-  const orders = await sql`SELECT * FROM orders WHERE customer_id=${user.customer_id} ORDER BY created_at DESC`;
-  return { customer: { name, email, address }, staff: false, orders };
+  const orders = await sql`SELECT * FROM orders WHERE customer_id=${user.customer_id}
+    AND (gateway_mode IS DISTINCT FROM 'test' OR ${payment?.mode === "test"}::boolean) ORDER BY created_at DESC`;
+  return { customer: { name, email, address }, staff: false, orders, payment };
 });
 
 export const POST = endpoint(async request => {

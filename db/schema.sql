@@ -95,3 +95,11 @@ CREATE TABLE IF NOT EXISTS custom_nails (
 );
 ALTER TABLE custom_nails ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS custom_nails_dates ON custom_nails(created_at DESC);
+
+-- Razorpay amounts from the gateway are paise. Catalogue and shipping are rupees.
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS gateway_mode text CHECK (gateway_mode IN ('live','test')),
+  ADD COLUMN IF NOT EXISTS gateway_order text UNIQUE,
+  ADD COLUMN IF NOT EXISTS gateway_payment text UNIQUE,
+  ADD COLUMN IF NOT EXISTS paid_at timestamptz,
+  ADD COLUMN IF NOT EXISTS refunded_paise integer NOT NULL DEFAULT 0 CHECK (refunded_paise >= 0);

@@ -319,7 +319,7 @@ export default function Storefront() {
             </details>
             <details>
               <summary>How do I place my order? <ChevronDown size={17} aria-hidden="true" /></summary>
-              <p>Sign in at checkout, add your delivery address and review your sets. Place your order request, then confirm shipping and payment with the shop on WhatsApp.</p>
+              <p>Sign in at checkout, add your delivery address and review your sets. Follow the payment instructions shown there. If shipping needs a quote, confirm the total with us on WhatsApp first.</p>
             </details>
           </div>
         </section>

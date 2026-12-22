@@ -8,6 +8,7 @@ import { AddressBlock, AddressFields, ErrorNote, orderChat, Summary } from "./Fi
 import { Auth } from "./Auth";
 import { OfflineReviews } from "./OfflineReviews";
 import { DesignInbox } from "./DesignInbox";
+import { PaymentPanel } from "./Payment";
 
 type View = "account" | "tracking" | "refund" | "staff" | "login" | "signup";
 type Actions = ReturnType<typeof useAccount>;
@@ -72,7 +73,8 @@ function ClaimForm({ order, actions }: { order: Order; actions: Actions }) {
 
 function StaffForm({ order, actions }: { order: Order; actions: Actions }) {
   const [saved, setSaved] = useState(false);
-  const next = order.status === "Cancelled" ? null : stages[stages.indexOf(order.status) + 1];
+  const next = order.status === "Cancelled" || (order.gateway_mode && (!order.paid || order.refunded_paise > 0))
+    ? null : stages[stages.indexOf(order.status) + 1];
   function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -93,16 +95,17 @@ function StaffForm({ order, actions }: { order: Order; actions: Actions }) {
         <option>{order.status}</option>{next && <option>{next}</option>}
         {["Received","Confirmed","Packed"].includes(order.status) && <option>Cancelled</option>}
       </select></label>
-      <label>Shipping in ₹<input type="number" name="shipping" min={0} max={10000} readOnly={order.paid} defaultValue={order.shipping ?? ""} /></label>
+      <label>Shipping in ₹<input type="number" name="shipping" min={0} max={10000} readOnly={order.paid || !!order.gateway_order} defaultValue={order.shipping ?? ""} /></label>
       <label>Courier<input name="carrier" maxLength={80} defaultValue={order.carrier || ""} /></label>
       <label>Tracking number<input name="tracking" maxLength={100} defaultValue={order.tracking || ""} /></label>
-      <label className="check wide"><input type="checkbox" name="paid" disabled={order.paid} defaultChecked={order.paid} /> Payment received and verified</label>
+      {!order.gateway_mode && <label className="check wide"><input type="checkbox" name="paid" disabled={order.paid} defaultChecked={order.paid} /> Payment received and verified</label>}
       {order.claim && <label className="wide">Request status<select name="decision" defaultValue={order.claim.status}>
         {decisions.map(d => <option key={d}>{d}</option>)}
       </select></label>}
       <label hidden={!order.claim} className="wide">Reply to customer<textarea name="reply" defaultValue={order.claim?.reply} maxLength={500} /></label>
     </div>
-    <small>Verify funds separately. Updating these records does not collect payments or send refunds. Customers can see your reply.</small>
+    <small>{order.gateway_mode ? "Razorpay verifies payment. Enter shipping to enable checkout. Issue refunds in Razorpay before recording them here." :
+      "Verify funds separately. Updating these records does not collect payments or send refunds."} Customers can see your reply.</small>
     <button disabled={actions.busy} className="action">Save update</button>
     {saved && <p role="status">Changes saved.</p>}<ErrorNote message={actions.error} />
   </form>;
@@ -111,7 +114,8 @@ function StaffForm({ order, actions }: { order: Order; actions: Actions }) {
 function OrderDetail({ order, view, placed, actions }: { order: Order; view: View; placed: boolean; actions: Actions }) {
   const cancelled = order.status === "Cancelled";
   return <div className="stack">
-    {placed && <div role="status" className="notice"><Check size={19} /> Order request saved. Your order number is {order.id}.</div>}
+    {placed && <div role="status" className="notice"><Check size={19} /> {cancelled ? "Order cancelled" : order.paid ? "Order confirmed" : "Order saved"} · {order.id}</div>}
+    {order.gateway_mode && <PaymentPanel order={order} staff={view === "staff"} enabled={actions.account?.payment?.mode === order.gateway_mode} />}
     <section className="panel stack">
       <div className="split"><h2>{order.status}</h2><small>{orderDate(order.created_at)}</small></div>
       <strong>{order.id}</strong>
@@ -127,8 +131,8 @@ function OrderDetail({ order, view, placed, actions }: { order: Order; view: Vie
           {order.items.map(item => <a key={item.id} href={"/#review/" + item.id}>Review {item.name}</a>)}
         </div>
       )}
-      <p>Payment · {order.claim?.status === "Refund issued" ? "Refund issued" : order.paid ? "Received" : cancelled ? "No payment due" : "Awaiting confirmation"}</p>
-      {!order.paid && !cancelled && view !== "staff" && <a className="action" href={orderChat(order)} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Confirm on WhatsApp</a>}
+      {!order.gateway_mode && <p>Payment · {order.claim?.status === "Refund issued" ? "Refund issued" : order.paid ? "Received" : cancelled ? "No payment due" : "Awaiting confirmation"}</p>}
+      {(!order.gateway_mode || order.shipping === null) && !order.paid && !cancelled && view !== "staff" && <a className="action" href={orderChat(order)} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Confirm on WhatsApp</a>}
       <details open={view === "staff"}><summary>Delivery details</summary><AddressBlock address={order.address} /><p>{order.email}</p><p>{order.notes}</p></details>
       {order.claim ? <div className="notice stack">
         <strong>Request · {order.claim.status}</strong><span>{order.claim.reason} · {orderDate(order.claim.date)}</span>
@@ -191,6 +195,7 @@ export function Orders({ view, selected, placed }: { view: View; selected?: stri
             {!results.length && <p>No matching orders.</p>}
             <div className="order-list">{results.map(o => <a className="order-link" key={o.id} aria-current={!profile && o.id === current?.id ? "true" : undefined} href={`/${profile ? "tracking" : view}?order=${o.id}`}>
               <div><strong>{o.id}</strong><small>{orderDate(o.created_at)} · {o.status}</small>
+                {o.gateway_mode && <small>{o.gateway_mode === "test" && "Test · "}{o.refunded_paise ? "Refund recorded" : o.paid ? "Paid" : o.status === "Cancelled" ? "Cancelled" : o.shipping === null ? "Quote pending" : "Payment pending"}</small>}
                 {o.claim && <small>Request · {o.claim.status}</small>}</div><ChevronRight size={17} />
             </a>)}</div>
           </> : <p>{staff ? "Orders will appear here." : "Your orders will appear here after checkout."}</p>}

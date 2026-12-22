@@ -66,6 +66,11 @@ export type Order = {
   subtotal: number;
   shipping: number | null;
   paid: boolean;
+  gateway_mode: "live" | "test" | null;
+  gateway_order: string | null;
+  gateway_payment: string | null;
+  paid_at: string | null;
+  refunded_paise: number;
   status: typeof stages[number] | "Cancelled";
   carrier: string | null;
   tracking: string | null;
@@ -76,7 +81,8 @@ export type Order = {
   email?: string;
 };
 export type Customer = { name: string; email: string; address: Address | null };
-export type Account = { customer: Customer | null; orders: Order[]; staff: boolean; designs?: CustomNails[] };
+export type PaymentConfig = { mode: "test" | "live"; shipping: number | null };
+export type Account = { customer: Customer | null; orders: Order[]; staff: boolean; designs?: CustomNails[]; payment?: PaymentConfig | null };
 export const designStages = ["New", "Contacted", "Designing", "Completed", "Closed"] as const;
 export type CustomNails = {
   id: string;
