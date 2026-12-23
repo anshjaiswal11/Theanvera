@@ -52,3 +52,9 @@
   .photo-input strong { min-height: 44px; }
   .photo-clear { top: 50px; }
 }
+
+.design-form label, .design-form .fields { min-width: 0; }
+.design-form :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+@media(max-width:600px) {
+  .design-form :is(input, select, textarea) { font-size: 16px; }
+}

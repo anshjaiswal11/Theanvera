@@ -126,7 +126,7 @@ function OrderDetail({ order, view, placed, actions }: { order: Order; view: Vie
       })}</ol>}
       {order.tracking && <p>Courier · {order.carrier}<br />Tracking number · <strong>{order.tracking}</strong></p>}
       {!cancelled && order.status !== "Delivered" && <p>Estimated delivery in 7–10 days after confirmation.</p>}
-      <Summary items={order.items} shipping={order.shipping} />
+      <Summary net={order.subtotal} promotion={order.promotion} items={order.items} shipping={order.shipping} />
       {order.status === "Delivered" && view === "tracking" && (
         <div className="stack">
           {order.items.map(item => <a key={item.id} href={"/#review/" + item.id}>Review {item.name}</a>)}

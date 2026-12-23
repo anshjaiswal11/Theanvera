@@ -22,7 +22,7 @@ export function AddressBlock({ address: a }: { address: Address }) {
   return <address><strong>{a.name}</strong><br />{[a.line,a.locality,a.landmark].filter(Boolean).join(", ")}<br />{a.city}, {a.state} {a.pin}, India<br />+91 {a.phone}</address>;
 }
 
-export function Summary({ items, shipping }: { items: Order["items"]; shipping: number | null }) {
+export function Summary({ items, shipping, net, promotion }: { net: number; promotion?: string | null; items: Order["items"]; shipping: number | null }) {
   const subtotal = orderSubtotal(items);
   return (
     <div className="stack summary">
@@ -31,8 +31,9 @@ export function Summary({ items, shipping }: { items: Order["items"]; shipping: 
         <div><strong>{item.name}</strong><small>{price(item.price)} × {item.quantity}</small></div>
         <strong>{price(item.price * item.quantity)}</strong>
       </div>)}
+      {subtotal > net && <div className="split"><strong>{promotion || "Offer"}</strong><strong>−{price(subtotal - net)}</strong></div>}
       <div className="split"><span>Shipping</span><span>{shipping === null ? "To be confirmed" : shipping === 0 ? "Free" : price(shipping)}</span></div>
-      <div className="split amount"><strong>{shipping === null ? "Subtotal" : "Total"}</strong><strong>{price(subtotal + (shipping ?? 0))}</strong></div>
+      <div className="split amount"><strong>{shipping === null ? "Subtotal" : "Total"}</strong><strong>{price(net + (shipping ?? 0))}</strong></div>
     </div>
   );
 }

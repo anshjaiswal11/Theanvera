@@ -63,7 +63,8 @@ export type Order = {
   items: ReturnType<typeof orderItems>;
   address: Address;
   notes: string;
-  subtotal: number;
+  subtotal: number; // After any offer, before shipping
+  promotion?: string | null;
   shipping: number | null;
   paid: boolean;
   gateway_mode: "live" | "test" | null;

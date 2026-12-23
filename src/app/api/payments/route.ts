@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db, endpoint, session, rateLimit, ShopError } from "@/lib/server";
 import { checkSignature, checkoutTicket, due, openOrder, paymentConfig, payRef, syncPayment } from "@/lib/razorpay";
+import { welcome } from "@/lib/offers";
 import type { Order } from "@/lib/shop";
 
 const input = z.object({
@@ -46,6 +47,12 @@ export const POST = endpoint(async request => {
   if (order.gateway_order) {
     const state = await syncPayment(order);
     if (state.paid || state.pending) return state;
+  }
+  if (order.promotion === welcome) {
+    const used = await sql`SELECT 1 FROM orders WHERE customer_id=${user.customer_id}
+      AND (gateway_mode=${config.mode} OR gateway_mode IS NULL) AND id<>${order.id}
+      AND (paid OR (promotion=${welcome} AND gateway_order IS NOT NULL AND status<>'Cancelled')) LIMIT 1`;
+    if (used.length) throw new ShopError("First-order offer already used or reserved. Check your orders.", 409);
   }
   const ref = await openOrder(order);
   if (config.mode === "live") {

@@ -45,9 +45,10 @@ export default function Product({ params }: Props) {
         <h1>{set.name}</h1>
         <Price set={set} />
         <p>{set.description}</p>
+        <p className="fine">First order? Use ANVERA5 for 5% off one set. Save 10% on two sets or 20% on three or more automatically.</p>
         <Buy set={set} showBag />
         <p className="fine">Free shipping within India. Estimated delivery in 7–10 days after payment confirmation.</p>
-        <p><a href="/blog/press-on-nail-size-guide">Check your nail size</a> · <a href="/custom-nails">Request a custom version</a></p>
+        <p><a href="/blog/press-on-nail-size-guide">Check your nail size</a> · <a href={"/custom-nails?set=" + set.id}>Request a custom version</a></p>
         <p className="tags">{categories.map(c => <a key={c.slug} href={collectionPath(c.slug)}>{c.filter}</a>)}</p>
         <ProductReviews id={set.id} />
       </section>

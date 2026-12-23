@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Truck } from "lucide-react";
-import { addressSchema, orderItems, orderSubtotal, readBag, type Address, type Bag } from "@/lib/shop";
+import { addressSchema, orderItems, readBag, type Address, type Bag } from "@/lib/shop";
+import { offer, welcome, welcomeAvailable } from "@/lib/offers";
 import { request, useAccount } from "@/lib/client";
 import { AddressBlock, AddressFields, Consent, ErrorNote, Summary } from "../Fields";
 import { Auth } from "../Auth";
@@ -13,6 +14,7 @@ export default function Checkout() {
   const { account, busy, error, run, logout } = useAccount();
   const [bag, setBag] = useState<Bag>({});
   const [draft, setDraft] = useState<{address: Address; notes: string; saveAddress: boolean}>();
+  const [applyWelcome, setWelcome] = useState(false);
   const [review, setReview] = useState(false);
   const [invalid, setInvalid] = useState("");
   useEffect(() => { setBag(readBag()); }, []);
@@ -20,7 +22,10 @@ export default function Checkout() {
   const customer = account?.customer;
   const gateway = account?.payment?.mode ?? null;
   const shipping = account?.payment?.shipping ?? null;
-  const total = orderSubtotal(items) + (shipping ?? 0);
+  const eligible = !!customer && welcomeAvailable(account?.orders || [], gateway);
+  const coupon = eligible && applyWelcome ? welcome : undefined;
+  const { subtotal, promotion, count, percent } = offer(items, coupon);
+  const total = subtotal + (shipping ?? 0);
   const payNow = !!gateway && shipping !== null;
 
   function continueToReview(event: FormEvent<HTMLFormElement>) {
@@ -44,7 +49,7 @@ export default function Checkout() {
       const prices = Object.fromEntries(items.map(item => [item.id, item.price]));
       let result: { id: string; identical: boolean };
       try {
-        result = await request("orders", { ...draft, requestId, bag, prices, shipping, gateway, accept: true });
+        result = await request("orders", { ...draft, requestId, bag, prices, shipping, gateway, coupon, total, accept: true });
       } catch (error) {
         if (error instanceof Error && error.name === "Error" && !error.message.includes("complete that request")) throw error;
         throw new Error("We couldn’t confirm your order. Check My account or retry here with the same bag. This step hasn’t charged you.");
@@ -96,7 +101,12 @@ export default function Checkout() {
           <ErrorNote message={invalid || error} /><button className="action">Review order</button>
         </form>}
       <aside className="panel stack tinted"><div className="split"><h2>Order summary</h2><a href="/#bag">Edit bag</a></div>
-        <Summary items={items} shipping={shipping} /><p className="inline"><Truck size={18} /> Estimated delivery in 7–10 days</p>
+        {count === 1 && (!customer ? <small>Sign in to check your ANVERA5 first-order offer.</small>
+          : eligible ? <button type="button" className="action outline" disabled={busy} aria-pressed={applyWelcome}
+            onClick={() => setWelcome(!applyWelcome)}>{applyWelcome ? "Remove ANVERA5" : "Apply ANVERA5 · 5% off your first order"}</button>
+          : <small>ANVERA5 is already used or reserved. <a href="/tracking">Check pending payments</a></small>)}
+        {count >= 2 && <small>Your {percent}% bundle discount is applied automatically. Offers cannot be combined.</small>}
+        <Summary net={subtotal} promotion={promotion} items={items} shipping={shipping} /><p className="inline"><Truck size={18} /> Estimated delivery in 7–10 days</p>
         <small>India only. {shipping === 0 ? "Shipping is included in the listed price." : "Review the total before payment."}</small>
       </aside>
     </div>

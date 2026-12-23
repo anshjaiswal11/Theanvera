@@ -1,4 +1,5 @@
-import { formatNailsPrice, nailPhoto, type NailSet } from "@/data/anvera-nails";
+import { LaunchPrice } from "@/app/LaunchPrice";
+import { nailPhoto, type NailSet } from "@/data/anvera-nails";
 import { findSet, guidePath, productPath } from "@/data/collections";
 import type { Guide } from "@/data/guides";
 import { Buy } from "./Actions";
@@ -14,6 +15,7 @@ export function Shelf({ sets }: { sets: NailSet[] }) {
     <a className="set-link" href={productPath(set.id)}>
       <Photo set={set} eager={i<2} /><strong>{set.name}</strong><span>{set.finish}</span>
     </a>
+    <Price set={set} />
     <Buy set={set} />
   </div>)}</div>;
 }
@@ -26,5 +28,5 @@ export function JournalCard({ guide }: { guide: Guide }) {
 }
 
 export function Price({ set }: { set: NailSet }) {
-  return <strong className="guide-price">{formatNailsPrice(set.price)} per set</strong>;
+  return <LaunchPrice price={set.price} />;
 }

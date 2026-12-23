@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowRight, ChevronDown, Flower2,
+  ArrowRight, ChevronDown, Gift, Heart, Menu, Search, ShoppingBasket, Layers,
   Image as ImageIcon, Minus, Pause, Play, Plus, RotateCcw,
   ShoppingBag, Sparkles, Truck, Upload, UserRound, X,
 } from "lucide-react";
@@ -11,7 +11,10 @@ import {
   formatNailsPrice, nailSets, nailsAssets, nailsDelivery, nailsFilters, startingPrice,
   nailPhoto, relatedSets, type NailFilter, type NailSet,
 } from "@/data/anvera-nails";
-import { bagStorageKey, orderItems, orderSubtotal, readBag, type Bag } from "@/lib/shop";
+import Image from "next/image";
+import { LaunchPrice } from "./LaunchPrice";
+import { offer, regularPrices } from "@/lib/offers";
+import { bagStorageKey, orderItems, readBag, type Bag } from "@/lib/shop";
 import { request } from "@/lib/client";
 import { NailGallery } from "./NailGallery";
 import { Rating, Reviews, type Summary } from "./Reviews";
@@ -19,7 +22,16 @@ import { ShopFooter } from "./ShopFooter";
 import { collectionPath, collections, productPath } from "@/data/collections";
 import styles from "./storefront.module.css";
 
-type Panel = { type: "product"; product: NailSet; review?: boolean } | { type: "bag" };
+type Panel = { type: "product"; product: NailSet; review?: boolean } | { type: "bag" | "menu" | "search" };
+
+const covers = ["ribbon-rose", "velvet-vow", "cherry-dots", "wild-truffle", "ballet-bloom", "buttercream-french", "solar-muse", "espresso-stars"];
+const featured = ["ribbon-rose", "velvet-vow", "espresso-stars", "ballet-bloom", "buttercream-french", "ruby-garland", "cherry-dots", "solar-muse"];
+const priority = (id: string) => featured.includes(id) ? featured.indexOf(id) : featured.length;
+const favouriteKey = "anvera-favourites";
+function cover(id: string) {
+  const product = nailSets.find(p => p.id === id) || nailSets[0];
+  return nailPhoto((product.photos[1] || product.photos[0]).file);
+}
 
 function Film() {
   const video = useRef<HTMLVideoElement>(null);
@@ -27,9 +39,12 @@ function Film() {
 
   useEffect(() => {
     const player = video.current;
-    if (player && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      void player.play().catch(() => {});
-    }
+    if (!player || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { void player.play().catch(() => {}); observer.disconnect(); }
+    });
+    observer.observe(player);
+    return () => observer.disconnect();
   }, []);
 
   function togglePlayback() {
@@ -52,7 +67,7 @@ function Film() {
         poster={`${nailsAssets}/film-poster.webp`}
         muted
         playsInline
-        preload="metadata"
+        preload="none"
         aria-label="Anvéra Nails campaign film showing a press-on manicure"
         onPlay={() => setStatus("playing")}
         onPause={() => { if (!video.current?.ended) setStatus("paused"); }}
@@ -120,11 +135,15 @@ function ProductDetail({ product, filter, add, open, summary, onRated, review }:
         <p className={styles.eyebrow}>{category} · Press-ons</p>
         <h2>{product.name}</h2>
         <Rating summary={summary} />
-        <p className={styles.detailPrice}>{formatNailsPrice(product.price)} <span>per set</span></p>
+        <div className={styles.detailPrice}><LaunchPrice price={product.price} /></div>
         <p>{product.description}</p>
         <a className={styles.textLink} href={productPath(product.id)}>View product page</a>
         <p className={styles.detailDelivery}><Truck size={18} /> Estimated delivery in {nailsDelivery}</p>
         <button type="button" className={styles.primary} onClick={() => add(product.id)}>Add to bag <ShoppingBag size={17} /></button>
+        <div className={styles.detailLinks}>
+          <a href={"/custom-nails?set=" + product.id}>Customise this set</a>
+          <a href="/blog/press-on-nail-size-guide">Size guide</a>
+        </div>
         <Reviews id={product.id} onRated={onRated} focus={!!review} />
       </div>
     </div>
@@ -143,6 +162,10 @@ function ProductDetail({ product, filter, add, open, summary, onRated, review }:
 
 export default function Storefront() {
   const [filter, setFilter] = useState<(typeof nailsFilters)[number]>("All sets");
+  const [saved, setSaved] = useState<string[]>([]);
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [sort, setSort] = useState("Featured");
+  const [query, setQuery] = useState("");
   const [bag, setBag] = useState<Bag>({});
   const [bagLoaded, setBagLoaded] = useState(false);
   const [ratings, setRatings] = useState<Record<string, Summary>>({});
@@ -150,6 +173,10 @@ export default function Storefront() {
 
   useEffect(() => {
     void request<Record<string, Summary>>("reviews").then(setRatings).catch(() => {});
+    try {
+      const ids = JSON.parse(localStorage.getItem(favouriteKey) || "[]");
+      if (Array.isArray(ids)) setSaved(nailSets.filter(p => ids.includes(p.id)).map(p => p.id));
+    } catch {}
     if (location.hash.startsWith("#review/")) {
       const product = nailSets.find(p => location.hash === "#review/" + p.id);
       if (product) setPanel({ type: "product", product, review: true });
@@ -174,10 +201,31 @@ export default function Storefront() {
     }
   }, [bag, bagLoaded]);
 
-  const products = nailSets.filter((product) => filter === "All sets" || product.styles.includes(filter));
+  function showCollection(savedOnly = false, term = "") {
+    setPanel(null);
+    setFilter("All sets");
+    setQuery(term);
+    setOnlySaved(savedOnly);
+    requestAnimationFrame(() => document.getElementById("anvera-collection")?.scrollIntoView());
+  }
+
+  function save(id: string) {
+    const next = saved.includes(id) ? saved.filter(v => v !== id) : [...saved, id];
+    setSaved(next);
+    try { localStorage.setItem(favouriteKey, JSON.stringify(next)); } catch {}
+  }
+
+  const products = nailSets.filter(p => (!onlySaved || saved.includes(p.id)) &&
+    (filter === "All sets" || p.styles.includes(filter)) &&
+    [p.name, p.finish, p.description, ...p.styles].join(" ").toLowerCase().includes(query.toLowerCase()))
+    .sort((a,b) => sort === "Lowest price" ? a.price - b.price : sort === "Highest price" ? b.price - a.price :
+      sort === "Name" ? a.name.localeCompare(b.name) : priority(a.id) - priority(b.id));
   const bagItems = orderItems(bag);
   const itemCount = bagItems.reduce((total, item) => total + item.quantity, 0);
-  const subtotal = orderSubtotal(bagItems);
+  const { gross, subtotal, discount, percent } = offer(bagItems);
+  const firstSet = nailSets.find(p => p.id === bagItems[0]?.id);
+  const pairings = firstSet && itemCount < 3
+    ? relatedSets(firstSet, filter).matches.filter(p => !bag[p.id]).slice(0, 2) : [];
 
   function changeQuantity(id: string, delta: number) {
     setBag((previous) => {
@@ -197,18 +245,22 @@ export default function Storefront() {
   return (
     <div className={styles.store} id="anvera-top">
       <a className={styles.skip} href="#anvera-collection">Skip to nail sets</a>
-      <div className={styles.announcement}><Sparkles size={13} aria-hidden="true" /> Sets from {startingPrice} <span /> Delivery in {nailsDelivery}</div>
+      <div className={styles.announcement}><Sparkles size={13} aria-hidden /> Launch offer · 30% off <span /> Free shipping in India <Sparkles size={13} aria-hidden /></div>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <nav className={styles.nav} aria-label="Anvéra Nails">
-            <a href="#anvera-collection">Shop</a>
+            <button aria-label="Open menu" className={styles.mobileMenu} onClick={() => setPanel({type:"menu"})}><Menu /></button>
+            <button aria-label="Search nail sets" className={styles.mobileMenu} onClick={() => setPanel({type:"search"})}><Search /></button>
+            <a href="#anvera-collection" onClick={() => showCollection()}>Shop nails</a>
             <a href="/custom-nails">Custom nails</a>
+            <a href="/blog/press-on-nail-size-guide">Size guide</a>
             <a href="/tracking">Track order</a>
-            <a href="/blog">Nail journal</a>
           </nav>
           <a href="#anvera-top" className={styles.wordmark} aria-label="Anvéra Nails home"><img src="/logo.jpeg" width="1600" height="950" alt="The Anvéra’s Nail" /></a>
           <div className={styles.headerActions}>
-            <a href="/account" className={styles.accountLink} aria-label="My account or sign in"><UserRound size={19} /><span>My account</span></a>
+            <button className={styles.desktopSearch} onClick={() => setPanel({type:"search"})} aria-label="Search nail sets"><Search /></button>
+            <a href="/account" className={styles.accountLink} aria-label="My account or sign in"><UserRound /></a>
+            <button onClick={() => showCollection(true)} aria-label={"Wishlist, " + saved.length + " sets"}><Heart fill={saved.length ? "currentColor" : "none"} /></button>
             <button type="button" className={styles.bagButton} onClick={() => setPanel({ type: "bag" })} aria-label={`Open bag, ${itemCount} items`}>
               <ShoppingBag size={19} aria-hidden="true" /><span>{itemCount}</span>
             </button>
@@ -217,21 +269,75 @@ export default function Storefront() {
       </header>
 
       <main>
-        <section className={styles.hero} aria-labelledby="anvera-heading">
-          <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}><Sparkles size={15} aria-hidden="true" /> The press-on collection</p>
-            <h1 id="anvera-heading">Press-on nails<br /><em>for every look.</em></h1>
-            <p className={styles.heroDescription}>Shop bridal nail art, delicate French tips and playful polka dots. Delivered across India in {nailsDelivery}.</p>
-            <a href="#anvera-collection" className={styles.primary}>Shop the collection <ArrowRight size={17} /></a>
+        <section className={styles.campaign} aria-labelledby="anvera-heading">
+          <Image className={styles.campaignPhoto} src={cover("ribbon-rose")} alt="Anvéra Ribbon Rosé manicure with gold bows and pink shimmer" width={1254} height={1254} sizes="(max-width:700px) 100vw, 60vw" priority quality={90} />
+          <div className={styles.campaignCopy}>
+            <p className={styles.eyebrow}>The launch collection</p>
+            <h1 id="anvera-heading">Luxury at your<br /><em>fingertips.</em></h1>
+            <p>Premium press-on nails from <strong>{startingPrice}</strong></p>
+            <div className={styles.campaignLinks}>
+              <button onClick={() => showCollection()} className={styles.primary}>Shop all nails <ArrowRight size={17} /></button>
+              <a href="/custom-nails">Create your own</a>
+            </div>
           </div>
-          <Film />
+          <a className={styles.shopLook} href={productPath("ribbon-rose")}><ShoppingBag size={16}/> Shop Ribbon Rosé <ArrowRight size={15}/></a>
         </section>
-
-        <div className={styles.serviceBar}>
-          <div><Flower2 aria-hidden="true" /><span>{nailSets.length} press-on styles</span></div>
-          <div><ShoppingBag aria-hidden="true" /><span>From {startingPrice} per set</span></div>
-          <a href="#anvera-delivery"><Truck aria-hidden="true" /><span>{nailsDelivery} delivery</span></a>
+        <div className={styles.perks}>
+          <a href="#anvera-offers" onClick={() => document.getElementById("anvera-offers")?.setAttribute("open","")}><Gift /><span><b>First order · 5% off</b><small>Use ANVERA5</small></span></a>
+          <a href="#anvera-collection"><Layers /><span><b>Buy 2 · 10% off</b><small>Auto-applied</small></span></a>
+          <a href="#anvera-collection"><ShoppingBasket /><span><b>Buy 3+ · 20% off</b><small>Auto-applied</small></span></a>
         </div>
+
+        <section className={styles.collection} id="anvera-collection" aria-labelledby="collection-heading">
+          <div className={styles.collectionHeading}>
+            <h2 id="collection-heading">Shop by <em>style</em></h2>
+          </div>
+          <div className={styles.stylesRail} role="group" aria-label="Filter nail sets">
+            {nailsFilters.map((name, i) => (
+              <button key={name} type="button" aria-pressed={filter === name && !onlySaved && !query}
+                onClick={() => {setFilter(name); setOnlySaved(false); setQuery("");}}>
+                <Image src={cover(covers[i])} alt="" width={120} height={120} sizes="110px" />{name}
+              </button>
+            ))}
+          </div>
+          <div className={styles.toolbar}>
+            <div aria-live="polite"><strong>{onlySaved ? "Wishlist" : query ? "“" + query + "”" : filter}</strong> ({products.length})
+              {(onlySaved || query || filter !== "All sets") && <button onClick={() => showCollection()} aria-label="Clear filters"><X size={16}/></button>}
+            </div>
+            <label>Sort by <select value={sort} onChange={e => setSort(e.target.value)}>{["Featured","Lowest price","Highest price","Name"].map(o => <option key={o}>{o}</option>)}</select></label>
+          </div>
+          {!products.length && <div className={styles.empty}><p>{onlySaved ? "Tap the heart on a set to save it here." : "No designs found. Try a colour or finish."}</p><button className={styles.primary} onClick={() => showCollection()}>View all sets</button></div>}
+          <div className={styles.grid} aria-label={`${products.length} nail sets`}>
+            {products.map((product) => (
+              <article key={product.id} className={styles.card}>
+                <button className={styles.favourite} aria-label={"Save " + product.name} aria-pressed={saved.includes(product.id)} onClick={() => save(product.id)}><Heart size={18} fill={saved.includes(product.id) ? "currentColor" : "none"} /></button>
+                <a className={styles.cardLink} href={productPath(product.id)} onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  setPanel({ type: "product", product });
+                }} aria-label={`View ${product.name} details`}>
+                  <span className={styles.cardImage}>
+                    <Image sizes="(max-width:760px) 47vw, (max-width:1100px) 31vw, 295px" src={nailPhoto(product.photos[0].file)} alt={product.photos[0].alt} loading="lazy" width="640" height="640" />
+                    {product.photos.length > 1 && (
+                      <>
+                        <Image sizes="(max-width:760px) 47vw, 295px" className={styles.cardAlternate} src={nailPhoto(product.photos[1].file)} alt="" loading="lazy" width="640" height="640" />
+                        <span className={styles.photoCount}><ImageIcon size={13} aria-hidden="true" /> {product.photos.length} photos</span>
+                      </>
+                    )}
+                    {regularPrices[product.price] && <span className={styles.ribbon}>30% off</span>}
+                  </span>
+                  <h3>{product.name}</h3>
+                  <span className={styles.finish}>{product.finish}</span>
+                  <Rating summary={ratings[product.id]} />
+                </a>
+                <div className={styles.cardBottom}>
+                  <LaunchPrice price={product.price} compact />
+                  <button type="button" onClick={() => addToBag(product.id)} aria-label={`Add ${product.name} to bag`}>Add to bag <Plus size={15} aria-hidden="true" /></button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
 
         <section className={styles.custom} aria-labelledby="custom-heading">
           <div className={styles.customPhotos} aria-hidden="true">
@@ -246,47 +352,6 @@ export default function Storefront() {
           <a className={styles.primary} href="/custom-nails"><Upload size={16} /> Upload your design</a>
         </section>
 
-        <section className={styles.collection} id="anvera-collection" aria-labelledby="collection-heading">
-          <div className={styles.collectionHeading}>
-            <p className={styles.eyebrow}>Shop Anvéra Nails</p>
-            <h2 id="collection-heading">The nail edit</h2>
-            <p><span aria-live="polite">{products.length} sets</span> · Tap a design for a full preview.</p>
-          </div>
-          <div className={styles.filters} role="group" aria-label="Filter nail sets">
-            {nailsFilters.map((name) => (
-              <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>
-            ))}
-          </div>
-          <div className={styles.grid} aria-label={`${products.length} nail sets`}>
-            {products.map((product) => (
-              <article key={product.id} className={styles.card}>
-                <a className={styles.cardLink} href={productPath(product.id)} onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  setPanel({ type: "product", product });
-                }} aria-label={`View ${product.name} details`}>
-                  <span className={styles.cardImage}>
-                    <img src={nailPhoto(product.photos[0].file)} alt={product.photos[0].alt} loading="lazy" width="640" height="640" />
-                    {product.photos.length > 1 && (
-                      <>
-                        <img className={styles.cardAlternate} src={nailPhoto(product.photos[1].file)} alt="" loading="lazy" width="640" height="640" />
-                        <span className={styles.photoCount}><ImageIcon size={13} aria-hidden="true" /> {product.photos.length} photos</span>
-                      </>
-                    )}
-                  </span>
-                  <h3>{product.name}</h3>
-                  <span className={styles.finish}>{product.finish}</span>
-                  <Rating summary={ratings[product.id]} />
-                </a>
-                <div className={styles.cardBottom}>
-                  <span>{formatNailsPrice(product.price)}</span>
-                  <button type="button" onClick={() => addToBag(product.id)} aria-label={`Add ${product.name} to bag`}>Add to bag <Plus size={15} aria-hidden="true" /></button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
         <section className={styles.editorial} aria-labelledby="anvera-editorial">
           <div className={styles.editorialCopy}>
             <p className={styles.eyebrow}>The ribbon set</p>
@@ -297,7 +362,7 @@ export default function Storefront() {
               if (product) setPanel({ type: "product", product });
             }}>View Ribbon Rosé <ArrowRight size={17} /></button>
           </div>
-          <img src={`${nailsAssets}/ribbon-rouge-on-hand.webp`} alt="Ribbon Rosé nails styled with a delicate gold ring" width="600" height="600" loading="lazy" />
+          <Film />
         </section>
 
         <section className={styles.discover} aria-label="Explore nail designs">
@@ -313,7 +378,11 @@ export default function Storefront() {
             <h2 id="delivery-heading">From bag to doorstep</h2>
           </div>
           <div>
-            <details open>
+            <details open id="anvera-offers">
+              <summary>How do the launch offers work? <ChevronDown size={17} /></summary>
+              <p>Catalogue sets are 30% off the planned post-launch prices, rounded to whole rupees. Get an extra 5% off one set on your first order with ANVERA5 at checkout. Two sets save 10% automatically and three or more save 20%. One extra offer per order. Custom quotes are separate.</p>
+            </details>
+            <details>
               <summary>When will my nails arrive? <ChevronDown size={17} aria-hidden="true" /></summary>
               <p>Shipping within India is included in the price of every catalogue set. Estimated delivery is {nailsDelivery} after payment confirmation.</p>
             </details>
@@ -326,6 +395,22 @@ export default function Storefront() {
       </main>
 
       <ShopFooter />
+      {!!itemCount && !panel && <button className={styles.floatingBag} onClick={() => setPanel({type:"bag"})}><ShoppingBag size={17}/> View bag ({itemCount}) · {formatNailsPrice(subtotal)} <ArrowRight size={16}/></button>}
+      {panel?.type === "menu" && <ShopDialog title="Menu" drawer close={() => setPanel(null)}>
+        <nav className={styles.menu}>
+          <button onClick={() => showCollection()}>Shop all nails</button><a href="/custom-nails">Custom nails</a>
+          <button onClick={() => showCollection(true)}>Wishlist ({saved.length})</button>
+          <a href="/blog/press-on-nail-size-guide">Size guide</a><a href="/account">My account</a>
+          <a href="/tracking">Track order</a><a href="/blog">Nail journal</a><a href="/contact">Contact Anvéra</a>
+        </nav>
+      </ShopDialog>}
+      {panel?.type === "search" && <ShopDialog title="Search" close={() => setPanel(null)}>
+        <form className={styles.menu} onSubmit={e => {e.preventDefault(); showCollection(false, String(new FormData(e.currentTarget).get("term") || "").trim());}}>
+          <label htmlFor="term">Find your set</label>
+          <input id="term" name="term" type="search" autoFocus maxLength={45} defaultValue={query} placeholder="Try pink, French or bridal…" />
+          <button className={styles.primary}>Search nails <Search size={17} /></button>
+        </form>
+      </ShopDialog>}
 
       {panel?.type === "product" && (
         <ShopDialog key={panel.product.id} title={panel.product.name} close={() => setPanel(null)}>
@@ -344,6 +429,11 @@ export default function Storefront() {
             </div>
             {bagItems.length ? (
               <>
+                <div className={styles.progress} role="status">
+                  {itemCount === 1 ? "First order? Apply ANVERA5 for 5% off at checkout." : percent + "% bundle discount applied"}
+                  <progress value={Math.min(itemCount,3)} max="3" aria-label="Bundle progress" />
+                  {itemCount < 3 && <button onClick={() => showCollection()}>Add one more set for {itemCount === 1 ? 10 : 20}% off <ArrowRight size={15}/></button>}
+                </div>
                 <ul className={styles.bagItems}>
                   {bagItems.map((product) => (
                     <li key={product.id}>
@@ -361,9 +451,23 @@ export default function Storefront() {
                     </li>
                   ))}
                 </ul>
+                {pairings.length > 0 && <section className={styles.pairings}>
+                  <h3>Pairs beautifully with</h3>
+                  {pairings.map(set => {
+                    const next = offer([...bagItems, { price: set.price, quantity: 1 }]);
+                    return <div key={set.id}>
+                      <button onClick={() => setPanel({type:"product",product:set})}>
+                        <Image src={cover(set.id)} width={52} height={52} alt="" />
+                        <span>{set.name}<small>New bag total {formatNailsPrice(next.subtotal)}</small></span>
+                      </button>
+                      <button aria-label={"Add matching " + set.name} onClick={() => addToBag(set.id)}><Plus size={16}/> Add</button>
+                    </div>;
+                  })}
+                </section>}
                 <div className={styles.bagSummary}>
+                  {discount > 0 && <><p>Sets <b>{formatNailsPrice(gross)}</b></p><p>Bundle · {percent}% off <b>−{formatNailsPrice(discount)}</b></p></>}
                   <p><strong>Subtotal</strong><strong>{formatNailsPrice(subtotal)}</strong></p>
-                  <p><Truck size={16} /> Estimated delivery in {nailsDelivery}</p>
+                  <p><Truck size={16} /> Free shipping · Delivery in {nailsDelivery}</p>
                   <a className={styles.primary} href="/checkout">Continue to checkout <ArrowRight size={17} /></a>
                   <small>Review your address and order before submitting.</small>
                 </div>

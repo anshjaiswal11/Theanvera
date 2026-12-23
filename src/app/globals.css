@@ -16,3 +16,7 @@ img, video { max-width: 100%; height: auto; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+.launch-price { display: inline-flex; gap: 3px 10px; flex-wrap: wrap; align-items: center; color: #57253b; font-size: 17px; }
+.launch-price small { color: #705059; font: 500 11px/1.5 var(--font-montserrat), sans-serif; }
+.launch-price em { color:#8f3558; font: 700 11px/1.4 var(--font-montserrat), sans-serif; text-transform: uppercase; }

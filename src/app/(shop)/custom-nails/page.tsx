@@ -9,12 +9,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/custom-nails" },
 };
 
-export default function CustomNailsPage() {
+export default function CustomNailsPage({ searchParams }: {searchParams: {set?: string}}) {
   return <div className="design-page">
     <section className="design-intro stack">
       <p className="kicker">Anvéra · Custom press-ons</p>
       <h1>Custom nails, <em>your design.</em></h1>
-      <p>Send us a nail look you love. Dressing for a special occasion? Add a photo of your outfit so we can match the colours and details.</p>
+      <p>Customise a collection set or upload a nail look you love. Dressing for a special occasion? Add a photo of your outfit so we can match the colours and details.</p>
       <div className="design-look">
         <img src="/anvera-nails/buttercream-french-on-hand.webp" alt="Buttercream French nails with pastel yellow tips" />
         <img src="/anvera-nails/buttercream-french.webp" alt="The matching press-on set" />
@@ -23,7 +23,7 @@ export default function CustomNailsPage() {
       <a href="/blog/press-on-nail-size-guide" target="_blank" rel="noreferrer">Measure your nails with our size guide ↗</a>
     </section>
     <section className="design-form panel stack" aria-label="Request custom nails">
-      <DesignForm />
+      <DesignForm initial={searchParams.set} />
       <small className="design-private"><LockKeyhole size={15} /> Only our shop team can access submitted photos. Please crop out faces and personal details.</small>
     </section>
   </div>;

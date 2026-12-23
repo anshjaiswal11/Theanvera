@@ -103,3 +103,8 @@ ALTER TABLE orders
   ADD COLUMN IF NOT EXISTS gateway_payment text UNIQUE,
   ADD COLUMN IF NOT EXISTS paid_at timestamptz,
   ADD COLUMN IF NOT EXISTS refunded_paise integer NOT NULL DEFAULT 0 CHECK (refunded_paise >= 0);
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS promotion text;
+-- Prevent two simultaneous first-order checkouts from reserving the same coupon.
+CREATE UNIQUE INDEX IF NOT EXISTS welcome_per_customer ON orders(customer_id, gateway_mode)
+  WHERE promotion = 'ANVERA5' AND gateway_order IS NOT NULL AND status <> 'Cancelled';
